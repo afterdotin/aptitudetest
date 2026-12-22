@@ -412,7 +412,7 @@ function celebrateResults(app, burst) {
   }
   const hero = app.querySelector('.ss-result-hero');
   if (!burst || !hero || prefersReducedMotion()) return;
-  const colors = ['#1058FA', '#60A5FA', '#ffffff', '#1f9d7a', '#7c6cf0', '#e8982e', '#e2618f'];
+  const colors = ['#8fdd6c', '#ffffff', '#1f9d7a', '#7c6cf0', '#e8982e', '#e2618f', '#3f86e0'];
   const layer = document.createElement('div');
   layer.className = 'ss-confetti';
   layer.setAttribute('aria-hidden', 'true');
@@ -1323,33 +1323,26 @@ async function drawShareCard() {
   c.width = W; c.height = H;
   const x = c.getContext('2d');
 
-  // Background: afterdot. blue gradient with soft light-blue glows.
+  // Background: deep forest gradient with lime glows.
   const bg = x.createLinearGradient(0, 0, W * 0.6, H);
-  bg.addColorStop(0, '#2669FF'); bg.addColorStop(0.45, '#1058FA'); bg.addColorStop(1, '#07246B');
+  bg.addColorStop(0, '#2f5b45'); bg.addColorStop(0.45, '#1e3a2c'); bg.addColorStop(1, '#10201a');
   x.fillStyle = bg; x.fillRect(0, 0, W, H);
-  [[W - 80, 240, 560, 0.28], [60, 1380, 640, 0.16]].forEach(([cx, cy, r, a]) => {
+  [[W - 80, 240, 560, 0.38], [60, 1380, 640, 0.16]].forEach(([cx, cy, r, a]) => {
     const glow = x.createRadialGradient(cx, cy, 0, cx, cy, r);
-    glow.addColorStop(0, `rgba(147,197,253,${a})`); glow.addColorStop(1, 'rgba(147,197,253,0)');
+    glow.addColorStop(0, `rgba(143,221,108,${a})`); glow.addColorStop(1, 'rgba(143,221,108,0)');
     x.fillStyle = glow; x.fillRect(0, 0, W, H);
   });
 
-  // Brand: afterdot. white stacked logo on blue.
-  const brandLogo = await loadImage('Afterdot-Stacked-On-Blue.svg');
-  if (brandLogo) {
-    x.save();
-    rr(x, PAD, 192, 132, 104, 24);
-    x.clip();
-    x.drawImage(brandLogo, PAD, 192, 132, 104);
-    x.restore();
-  } else {
-    x.fillStyle = '#ffffff'; x.font = `800 56px ${F}`; x.textBaseline = 'middle';
-    x.fillText('afterdot.', PAD, 244);
-  }
+  // Brand.
+  x.fillStyle = '#8fdd6c'; rr(x, PAD, 210, 64, 64, 18); x.fill();
+  x.fillStyle = '#1e3a2c'; x.beginPath(); x.arc(PAD + 32, 242, 12, 0, Math.PI * 2); x.fill();
+  x.fillStyle = '#ffffff'; x.font = `700 46px ${F}`; x.textBaseline = 'middle';
+  x.fillText('FitMyStream', PAD + 88, 244);
 
   // Kicker + stream.
   let y = 384;
   x.textBaseline = 'alphabetic';
-  x.fillStyle = '#DBEAFE'; x.font = `700 38px ${F}`;
+  x.fillStyle = '#8fdd6c'; x.font = `700 38px ${F}`;
   x.fillText(state.shared ? t('cardKickerShared') : t('cardKickerMine'), PAD, y);
   y += 50;
   x.fillStyle = '#ffffff'; rr(x, PAD, y, 150, 150, 40); x.fill();
@@ -1372,7 +1365,7 @@ async function drawShareCard() {
 
   // Big percentage.
   y += 210;
-  x.fillStyle = '#ffffff'; x.font = `800 196px ${F}`;
+  x.fillStyle = '#8fdd6c'; x.font = `800 196px ${F}`;
   const pct = `${shares[primary.id]}%`;
   x.fillText(pct, PAD - 8, y);
   const pw = x.measureText(pct).width;
@@ -1406,8 +1399,8 @@ async function drawShareCard() {
   while (x.measureText(t('cardCta')).width > W - PAD * 2 && ctaSize > 30) { ctaSize -= 2; x.font = `700 ${ctaSize}px ${F}`; }
   x.fillStyle = '#ffffff';
   x.fillText(t('cardCta'), PAD, ctaY);
-  x.fillStyle = '#BFDBFE'; x.font = `600 40px ${F}`;
-  x.fillText(location.host || 'afterdot.', PAD, ctaY + 56);
+  x.fillStyle = '#8fdd6c'; x.font = `600 40px ${F}`;
+  x.fillText(location.host || 'streamsphere', PAD, ctaY + 56);
 
   return new Promise((resolve) => c.toBlob(resolve, 'image/png'));
 }
@@ -1429,7 +1422,7 @@ function prepareShareCard() {
 function downloadBlob(blob) {
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = `afterdot-${state.recommendations.primary.id}-match.png`;
+  a.download = `fitmystream-${state.recommendations.primary.id}-match.png`;
   document.body.appendChild(a);
   a.click();
   a.remove();
@@ -1453,7 +1446,7 @@ async function handleShare(kind) {
   }
   // Native share sheet: image + text where the phone supports it.
   const title = t('shareTitle');
-  const file = blob && new File([blob], `afterdot-${state.recommendations.primary.id}-match.png`, { type: 'image/png' });
+  const file = blob && new File([blob], `fitmystream-${state.recommendations.primary.id}-match.png`, { type: 'image/png' });
   try {
     if (file && navigator.canShare?.({ files: [file] })) {
       await navigator.share({ files: [file], title, text: shareText() });

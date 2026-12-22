@@ -10,7 +10,7 @@ let LANG = 'en';
 
 const UI_TEXT = {
   en: {
-    pageTitle: 'afterdot. – Find Your Stream & Career Path',
+    pageTitle: 'FitMyStream – Find Your Stream & Career Path',
     pageDesc: 'Free stream and career guidance for students after Class 10 and 12. Pick your interests, strengths and personality and see which stream and careers fit you.',
     langCode: 'EN',
     langButton: 'Language',
@@ -37,7 +37,7 @@ const UI_TEXT = {
     factCareers: 'Careers',
     factStreams: 'Stream tracks',
     factSteps: 'Short steps',
-    heroAlt: 'Students exploring career paths with afterdot.',
+    heroAlt: 'Students exploring career paths with FitMyStream',
     floatTitle: 'Interest-based matching',
     floatSub: 'For students in Class 8 to 12 and their parents',
 
@@ -138,12 +138,12 @@ const UI_TEXT = {
     journeyQuote: 'No stream is superior to another. The best path is the one that matches your interests, skills, personality and goals.',
     g1: 'Research further',
     g2: 'Talk with parents &amp; mentors',
-    g2p: 'Share your afterdot. results. Have open conversations — not arguments — about your future.',
+    g2p: 'Share your FitMyStream results. Have open conversations — not arguments — about your future.',
     g3: 'Take one action this week',
     g3p: 'Pick one recommended career, watch 3 videos about it, and talk to one person working in that field.',
     g4: 'Decide with confidence',
     g4p: 'Choose based on self-understanding, not pressure, comparison or social media trends.',
-    guidanceNote: '<strong>Note:</strong> afterdot. recommendations are for guidance and exploration only. Final decisions should come after personal research, discussion with parents and mentors, and understanding your own strengths and goals.',
+    guidanceNote: '<strong>Note:</strong> FitMyStream recommendations are for guidance and exploration only. Final decisions should come after personal research, discussion with parents and mentors, and understanding your own strengths and goals.',
     startOver: 'Start over',
 
     // Profile text
@@ -170,9 +170,9 @@ const UI_TEXT = {
     },
 
     // Sharing
-    shareTextMine: (name, pct, url) => `My afterdot. result: ${name} is the best fit (${pct}%). Find your stream, free: ${url}`,
-    shareTextShared: (name, pct, url) => `This afterdot. result shows ${name} is the best fit (${pct}%). Find your stream, free: ${url}`,
-    shareTitle: 'My afterdot. match',
+    shareTextMine: (name, pct, url) => `My FitMyStream result: ${name} is the best fit (${pct}%). Find your stream, free: ${url}`,
+    shareTextShared: (name, pct, url) => `This FitMyStream result shows ${name} is the best fit (${pct}%). Find your stream, free: ${url}`,
+    shareTitle: 'My FitMyStream match',
     linkCopied: 'Link copied — paste it anywhere',
     linkFailed: 'Could not copy the link',
     imageSaved: 'Image saved',
@@ -186,7 +186,7 @@ const UI_TEXT = {
   },
 
   ml: {
-    pageTitle: 'afterdot. – നിങ്ങൾക്ക് ചേരുന്ന സ്ട്രീമും കരിയറും കണ്ടെത്താം',
+    pageTitle: 'FitMyStream – നിങ്ങൾക്ക് ചേരുന്ന സ്ട്രീമും കരിയറും കണ്ടെത്താം',
     pageDesc: 'പത്താം ക്ലാസിനും പ്ലസ് ടുവിനും ശേഷം സ്ട്രീമും കരിയറും തിരഞ്ഞെടുക്കാൻ സൗജന്യ മാർഗ്ഗനിർദ്ദേശം. നിങ്ങളുടെ ഇഷ്ടങ്ങളും കഴിവുകളും സ്വഭാവവും പറയൂ, ചേരുന്ന സ്ട്രീമും കരിയറുകളും കാണൂ.',
     langCode: 'മല',
     langButton: 'ഭാഷ',
@@ -212,7 +212,7 @@ const UI_TEXT = {
     factCareers: 'കരിയറുകൾ',
     factStreams: 'സ്ട്രീമുകൾ',
     factSteps: 'ചെറിയ ഘട്ടങ്ങൾ',
-    heroAlt: 'afterdot. ഉപയോഗിച്ച് കരിയർ വഴികൾ തേടുന്ന വിദ്യാർത്ഥികൾ',
+    heroAlt: 'FitMyStream ഉപയോഗിച്ച് കരിയർ വഴികൾ തേടുന്ന വിദ്യാർത്ഥികൾ',
     floatTitle: 'ഇഷ്ടങ്ങൾ അടിസ്ഥാനമാക്കിയുള്ള മാച്ചിംഗ്',
     floatSub: '8 മുതൽ 12 വരെ ക്ലാസുകളിലെ വിദ്യാർത്ഥികൾക്കും മാതാപിതാക്കൾക്കും',
 
@@ -306,12 +306,12 @@ const UI_TEXT = {
     journeyQuote: 'ഒരു സ്ട്രീമും മറ്റൊന്നിനേക്കാൾ മികച്ചതല്ല. നിങ്ങളുടെ ഇഷ്ടങ്ങൾക്കും കഴിവുകൾക്കും സ്വഭാവത്തിനും ലക്ഷ്യങ്ങൾക്കും ചേരുന്നതാണ് ഏറ്റവും നല്ല വഴി.',
     g1: 'കൂടുതൽ അന്വേഷിക്കൂ',
     g2: 'മാതാപിതാക്കളോടും മെന്റർമാരോടും സംസാരിക്കൂ',
-    g2p: 'നിങ്ങളുടെ afterdot. ഫലം പങ്കുവെക്കൂ. ഭാവിയെക്കുറിച്ച് തർക്കമല്ല, തുറന്ന സംഭാഷണം നടത്തൂ.',
+    g2p: 'നിങ്ങളുടെ FitMyStream ഫലം പങ്കുവെക്കൂ. ഭാവിയെക്കുറിച്ച് തർക്കമല്ല, തുറന്ന സംഭാഷണം നടത്തൂ.',
     g3: 'ഈ ആഴ്ച ഒരു കാര്യം ചെയ്യൂ',
     g3p: 'നിർദ്ദേശിച്ച ഒരു കരിയർ തിരഞ്ഞെടുക്കൂ, അതിനെക്കുറിച്ച് 3 വീഡിയോകൾ കാണൂ, ആ മേഖലയിൽ ജോലി ചെയ്യുന്ന ഒരാളോട് സംസാരിക്കൂ.',
     g4: 'ആത്മവിശ്വാസത്തോടെ തീരുമാനിക്കൂ',
     g4p: 'സമ്മർദ്ദമോ താരതമ്യമോ സോഷ്യൽ മീഡിയ ട്രെൻഡുകളോ നോക്കിയല്ല, സ്വയം മനസ്സിലാക്കി തിരഞ്ഞെടുക്കൂ.',
-    guidanceNote: '<strong>ശ്രദ്ധിക്കുക:</strong> afterdot. നിർദ്ദേശങ്ങൾ മാർഗ്ഗനിർദ്ദേശത്തിനും അന്വേഷണത്തിനും മാത്രമുള്ളതാണ്. സ്വന്തം അന്വേഷണം, മാതാപിതാക്കളുമായും മെന്റർമാരുമായുമുള്ള ചർച്ച, സ്വന്തം കഴിവുകളെയും ലക്ഷ്യങ്ങളെയും കുറിച്ചുള്ള ധാരണ എന്നിവയ്ക്ക് ശേഷമാകണം അന്തിമ തീരുമാനം.',
+    guidanceNote: '<strong>ശ്രദ്ധിക്കുക:</strong> FitMyStream നിർദ്ദേശങ്ങൾ മാർഗ്ഗനിർദ്ദേശത്തിനും അന്വേഷണത്തിനും മാത്രമുള്ളതാണ്. സ്വന്തം അന്വേഷണം, മാതാപിതാക്കളുമായും മെന്റർമാരുമായുമുള്ള ചർച്ച, സ്വന്തം കഴിവുകളെയും ലക്ഷ്യങ്ങളെയും കുറിച്ചുള്ള ധാരണ എന്നിവയ്ക്ക് ശേഷമാകണം അന്തിമ തീരുമാനം.',
     startOver: 'വീണ്ടും തുടങ്ങാം',
 
     groupStrength: {
@@ -335,9 +335,9 @@ const UI_TEXT = {
       return `നിങ്ങൾ തിരഞ്ഞെടുത്ത ${count} ഇഷ്ടങ്ങൾ നോക്കുമ്പോൾ, നിങ്ങൾ ${desc}. ${stage}, ഈ പ്രൊഫൈൽ താഴെയുള്ള വഴികളിലേക്കാണ് ചൂണ്ടുന്നത് — അവ നിങ്ങൾക്ക് എങ്ങനെ ചേരുന്നു എന്ന് നോക്കാം.`;
     },
 
-    shareTextMine: (name, pct, url) => `എന്റെ afterdot. ഫലം: എനിക്ക് ഏറ്റവും ചേരുന്നത് ${name} (${pct}%). നിങ്ങളുടെ സ്ട്രീം സൗജന്യമായി കണ്ടെത്തൂ: ${url}`,
-    shareTextShared: (name, pct, url) => `ഈ afterdot. ഫലം അനുസരിച്ച് ഏറ്റവും ചേരുന്നത് ${name} (${pct}%). നിങ്ങളുടെ സ്ട്രീം സൗജന്യമായി കണ്ടെത്തൂ: ${url}`,
-    shareTitle: 'എന്റെ afterdot. ഫലം',
+    shareTextMine: (name, pct, url) => `എന്റെ FitMyStream ഫലം: എനിക്ക് ഏറ്റവും ചേരുന്നത് ${name} (${pct}%). നിങ്ങളുടെ സ്ട്രീം സൗജന്യമായി കണ്ടെത്തൂ: ${url}`,
+    shareTextShared: (name, pct, url) => `ഈ FitMyStream ഫലം അനുസരിച്ച് ഏറ്റവും ചേരുന്നത് ${name} (${pct}%). നിങ്ങളുടെ സ്ട്രീം സൗജന്യമായി കണ്ടെത്തൂ: ${url}`,
+    shareTitle: 'എന്റെ FitMyStream ഫലം',
     linkCopied: 'ലിങ്ക് കോപ്പി ചെയ്തു — എവിടെയും പേസ്റ്റ് ചെയ്യാം',
     linkFailed: 'ലിങ്ക് കോപ്പി ചെയ്യാനായില്ല',
     imageSaved: 'ചിത്രം സേവ് ചെയ്തു',
