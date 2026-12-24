@@ -33,7 +33,7 @@ const UI_TEXT = {
 
     // Welcome
     pill: 'Free · No sign-up · About 10 minutes',
-    heroTitle: '<span class="ss-line">Your future</span> <span class="ss-line">starts with the</span> <span class="ss-line">right stream.</span>',
+    heroTitle: '<span class="ss-line">Find the stream</span> <span class="ss-line">that <span class="ss-highlight">fits you.</span></span>',
     heroSub: 'Not sure what to choose after 10th or 12th? Tell us what you enjoy and see which streams, degrees and 50+ careers match you — without pressure or comparison.',
     startExploring: 'Start the test',
     howItWorks: 'How it works',
@@ -282,7 +282,7 @@ const UI_TEXT = {
     selected: (n) => `<strong>${n}</strong> തിരഞ്ഞെടുത്തു`,
 
     pill: 'സൗജന്യം · സൈൻ-അപ്പ് വേണ്ട · ഏകദേശം 10 മിനിറ്റ്',
-    heroTitle: '<span class="ss-line">നിങ്ങളുടെ ഭാവി</span> <span class="ss-line">ശരിയായ സ്ട്രീം</span> <span class="ss-line">ഇവിടെ തുടങ്ങുന്നു.</span>',
+    heroTitle: '<span class="ss-line">നിങ്ങൾക്ക് <span class="ss-highlight">ചേരുന്ന</span></span> <span class="ss-line">സ്ട്രീം കണ്ടെത്താം.</span>',
     heroSub: 'പത്താം ക്ലാസിനോ പ്ലസ് ടുവിനോ ശേഷം എന്ത് തിരഞ്ഞെടുക്കണമെന്ന് സംശയമുണ്ടോ? നിങ്ങൾക്ക് ഇഷ്ടമുള്ളത് പറയൂ — ഏതൊക്കെ സ്ട്രീമുകളും ഡിഗ്രികളും 50-ലധികം കരിയറുകളും നിങ്ങൾക്ക് ചേരുമെന്ന് കാണാം. സമ്മർദ്ദമോ താരതമ്യമോ ഇല്ലാതെ.',
     startExploring: 'ടെസ്റ്റ് തുടങ്ങാം',
     howItWorks: 'എങ്ങനെ പ്രവർത്തിക്കുന്നു',

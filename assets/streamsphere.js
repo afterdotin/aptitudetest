@@ -362,6 +362,15 @@ function updateProgress() {
   const pct = (state.step / (TOTAL_STEPS - 1)) * 100;
   const bar = $('#progress-bar');
   if (bar) bar.style.width = `${pct}%`;
+  const segWrap = $('#progress-segments');
+  if (segWrap) {
+    segWrap.innerHTML = name === 'welcome'
+      ? ''
+      : STEPS.slice(1).map((_, idx) => {
+        const cls = idx + 1 < state.step ? ' is-done' : (idx + 1 === state.step ? ' is-active' : '');
+        return `<span class="fms-seg${cls}"></span>`;
+      }).join('');
+  }
   const stepName = $('#step-name');
   if (stepName) stepName.textContent = t('stepNames')[name];
   const label = $('#step-label');
@@ -469,17 +478,26 @@ function staggerIn(root) {
 /* Count the best-fit percentage up and stamp the hero on first arrival. */
 function celebrateResults(app, fresh) {
   const num = app.querySelector('.ss-result-hero-pct strong');
+  const ring = app.querySelector('.fms-ring-progress');
   const target = parseInt(num?.textContent, 10);
+  const circumference = ring ? Number(ring.dataset.c || 326.73) : 0;
   if (num && target && !prefersReducedMotion()) {
     const start = performance.now();
     const dur = 1100;
     num.textContent = '0%';
+    if (ring) ring.style.strokeDashoffset = String(circumference);
     const tick = (t) => {
       const p = Math.min(1, (t - start - 250) / dur);
-      if (p > 0) num.textContent = `${Math.round(target * (1 - Math.pow(1 - p, 3)))}%`;
+      if (p > 0) {
+        const v = Math.round(target * (1 - Math.pow(1 - p, 3)));
+        num.textContent = `${v}%`;
+        if (ring) ring.style.strokeDashoffset = String(circumference * (1 - v / 100));
+      }
       if (p < 1) requestAnimationFrame(tick);
     };
     requestAnimationFrame(tick);
+  } else if (ring && target) {
+    ring.style.strokeDashoffset = String(circumference * (1 - target / 100));
   }
   const hero = app.querySelector('.ss-result-hero');
   if (!fresh || !hero || prefersReducedMotion()) return;
@@ -495,25 +513,25 @@ function showAnalyzing(done) {
   app.dataset.motion = 'forward';
   app.innerHTML = `
     <div class="ss-step ss-analyzing" role="status" aria-live="polite">
-      <div class="ss-flow-loader" aria-hidden="true">
-        <svg viewBox="0 0 420 190" fill="none">
-          <path class="ss-flow-path ss-flow-path--1" d="M18 95C112 95 138 20 254 20" />
-          <path class="ss-flow-path ss-flow-path--2" d="M18 95C120 95 160 58 254 58" />
-          <path class="ss-flow-path ss-flow-path--3" d="M18 95C130 95 180 95 254 95" />
-          <path class="ss-flow-path ss-flow-path--4" d="M18 95C120 95 160 132 254 132" />
-          <path class="ss-flow-path ss-flow-path--5" d="M18 95C112 95 138 170 254 170" />
-          <circle cx="18" cy="95" r="6" fill="currentColor" />
-          <g class="ss-flow-dots">
-            <circle cx="272" cy="20" r="5" /><circle cx="272" cy="58" r="5" /><circle cx="272" cy="95" r="5" /><circle cx="272" cy="132" r="5" /><circle cx="272" cy="170" r="5" />
-          </g>
-        </svg>
+      <div class="fms-analyzing-inner">
+        <div class="ss-flow-loader" aria-hidden="true">
+          <svg viewBox="0 0 290 190" fill="none">
+            <g class="fms-flow-g" style="--i:0;--flow:var(--flow-pcm)"><path class="fms-draw" pathLength="1" d="M18 95C112 95 138 20 254 20" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/><circle cx="266" cy="20" r="6" fill="currentColor"/></g>
+            <g class="fms-flow-g" style="--i:1;--flow:var(--flow-pcb)"><path class="fms-draw" pathLength="1" d="M18 95C120 95 160 58 254 58" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/><circle cx="266" cy="58" r="6" fill="currentColor"/></g>
+            <g class="fms-flow-g" style="--i:2;--flow:var(--flow-commerce)"><path class="fms-draw" pathLength="1" d="M18 95C130 95 180 95 254 95" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/><circle cx="266" cy="95" r="6" fill="currentColor"/></g>
+            <g class="fms-flow-g" style="--i:3;--flow:var(--flow-arts)"><path class="fms-draw" pathLength="1" d="M18 95C120 95 160 132 254 132" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/><circle cx="266" cy="132" r="6" fill="currentColor"/></g>
+            <g class="fms-flow-g" style="--i:4;--flow:var(--flow-vocational)"><path class="fms-draw" pathLength="1" d="M18 95C112 95 138 170 254 170" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/><circle cx="266" cy="170" r="6" fill="currentColor"/></g>
+            <circle cx="18" cy="95" r="12" class="fms-pulse" />
+            <circle cx="18" cy="95" r="8" class="fms-origin" />
+          </svg>
+        </div>
+        <h2 class="ss-step-title">${t('matching')}</h2>
+        <ul class="ss-analyzing-steps">
+          <li style="--i:0"><span class="fms-badge-check" aria-hidden="true">${icon('check', 13)}</span><span>${t('weighing', state.interests.size)}</span></li>
+          <li style="--i:1"><span class="fms-badge-check" aria-hidden="true">${icon('check', 13)}</span><span>${t('adding', state.skills.size)}</span></li>
+          <li style="--i:2"><span class="fms-badge-check" aria-hidden="true">${icon('check', 13)}</span><span>${t('reading')}</span></li>
+        </ul>
       </div>
-      <h2 class="ss-step-title">${t('matching')}</h2>
-      <ul class="ss-analyzing-steps">
-        <li>${t('weighing', state.interests.size)}</li>
-        <li>${t('adding', state.skills.size)}</li>
-        <li>${t('reading')}</li>
-      </ul>
     </div>`;
   window.scrollTo({ top: 0 });
   setTimeout(done, 2300);
@@ -575,70 +593,77 @@ function renderWelcome() {
       </div>`;
   }
 
+  const isMl = LANG === 'ml';
+  const howHref = isMl ? '#ssg-how-ml' : '#ssg-how';
+  const stickers = STREAM_IDS.map((id, i) => `
+    <li class="fms-sticker fms-sticker--${id}" style="--stream:var(--stream-${id})">
+      <div class="fms-sticker-top">
+        <img src="${STREAM_ICONS[id]}" alt="" width="44" height="44" ${i === 0 ? 'fetchpriority="high"' : 'loading="lazy"'} />
+        <svg class="fms-sticker-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10"/></svg>
+      </div>
+      <span class="fms-sticker-name">${STREAMS[id].name}</span>
+    </li>`).join('');
+
   return `
     <div class="ss-step ss-welcome">
-      ${invalidShared}
-      <section class="ss-hero" aria-labelledby="welcome-title">
-        <div class="ss-hero-copy">
-          <h1 class="ss-title" id="welcome-title">${t('heroTitle')}</h1>
-          <p class="ss-hero-sub ss-visually-hidden">${t('heroSub')}</p>
-          <div class="ss-hero-actions">
-            <button type="button" class="ss-btn ss-btn-primary ss-btn-lg" data-action="next">${t('startExploring')}${icon('arrow', 18)}</button>
-          </div>
-        </div>
-        <div class="ss-hero-collage" role="group" aria-label="${t('heroAlt')}">
-          <div class="ss-portrait ss-portrait--formal">
-            <img src="images/streamsphere/hero/hero-student-formal.webp" width="400" height="400" alt="" loading="eager" decoding="async" />
-          </div>
-          <div class="ss-portrait ss-portrait--yellow">
-            <img src="images/streamsphere/hero/hero-student-yellow.webp" width="680" height="680" alt="" loading="eager" decoding="async" fetchpriority="high" />
-          </div>
-          <div class="ss-portrait ss-portrait--lilac">
-            <img src="images/streamsphere/hero/hero-student-lilac.webp" width="520" height="520" alt="" loading="eager" decoding="async" />
-          </div>
-          <div class="ss-portrait ss-portrait--green">
-            <img src="images/streamsphere/hero/hero-student-green.webp" width="620" height="620" alt="" loading="eager" decoding="async" />
-          </div>
-          <div class="ss-portrait ss-portrait--maroon">
-            <img src="images/streamsphere/hero/hero-student-maroon.webp" width="480" height="480" alt="" loading="eager" decoding="async" />
-          </div>
-          <div class="ss-portrait ss-portrait--books">
-            <img src="images/streamsphere/hero/hero-student-books.webp" width="680" height="850" alt="" loading="eager" decoding="async" />
-          </div>
-          <div class="ss-hero-smiley" aria-hidden="true">
-            <svg viewBox="0 0 64 64" width="64" height="64">
-              <circle cx="32" cy="32" r="31" fill="#F6CD4C" />
-              <circle cx="23" cy="26" r="3" fill="#1D1C18" />
-              <circle cx="41" cy="26" r="3" fill="#1D1C18" />
-              <path d="M19.5 36.5c2.8 5.8 7.3 8.6 12.5 8.6s9.7-2.8 12.5-8.6" fill="none" stroke="#1D1C18" stroke-width="3.2" stroke-linecap="round" />
-            </svg>
-          </div>
-          <div class="ss-stat ss-stat--careers">
-            <span class="ss-stat-icon" aria-hidden="true">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5" /><path d="M15.4 8.6l-2.1 4.7-4.7 2.1 2.1-4.7 4.7-2.1z" /></svg>
+      <section class="fms-hero" aria-labelledby="welcome-title">
+        <div class="fms-hero-grid">
+          <div class="fms-hero-copy">
+            ${invalidShared}
+            <span class="fms-pill fms-rise" style="--i:0">
+              <span class="fms-pill-dot" aria-hidden="true"><span class="fms-pulse"></span><span class="fms-dot-core"></span></span>
+              ${t('pill')}
             </span>
-            <span class="ss-stat-copy">
-              <strong>${t('badgeCareersValue')}</strong>
-              <span>${t('badgeCareersLabel')}</span>
-            </span>
+            <h1 class="fms-hero-title fms-rise" id="welcome-title" style="--i:1">${t('heroTitle')}</h1>
+            <figure class="fms-student-collage fms-rise" style="--i:2">
+              <span class="fms-collage-blob" aria-hidden="true"></span>
+              <span class="fms-torn-paper" aria-hidden="true"></span>
+              <div class="fms-photo fms-photo-main">
+                <img src="images/streamsphere/streamsphere-hero.webp" alt="${isMl ? 'കരിയർ വഴികൾ തേടുന്ന വിദ്യാർത്ഥികളുടെ ചിത്രം' : 'Students exploring career paths together'}" width="1200" height="800" fetchpriority="high" />
+                <span class="fms-photo-tape" aria-hidden="true"></span>
+              </div>
+              <div class="fms-photo fms-photo-friends">
+                <img src="images/streamsphere/hero/hero-student-lilac.webp" alt="${isMl ? 'സന്തോഷത്തോടെ ചിരിക്കുന്ന വിദ്യാർത്ഥിയുടെ ചിത്രം' : 'Smiling student exploring streams'}" width="520" height="520" loading="eager" decoding="async" />
+              </div>
+              <figcaption class="fms-collage-note fms-collage-note-top">
+                ${isMl ? 'വലിയ സ്വപ്നങ്ങൾ.<br />ചെറിയ ചുവടുകൾ.' : 'Big dreams.<br />Small steps.'}
+              </figcaption>
+              <span class="fms-collage-note fms-collage-note-bottom">
+                ${isMl ? 'നിങ്ങളുടെ ഭാവി.<br />നിങ്ങളുടെ വഴി.' : 'Your future.<br />Your own path.'}
+                <svg class="fms-note-arrow" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10"/></svg>
+              </span>
+              <span class="fms-collage-smile" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01"/></svg>
+              </span>
+              <span class="fms-collage-heart" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>
+              </span>
+            </figure>
+            <p class="fms-hero-sub fms-rise" style="--i:2">${t('heroSub')}</p>
+            <div class="fms-hero-actions fms-rise" style="--i:3">
+              <button type="button" class="fms-cta-pill fms-cta-hero" data-action="next">
+                <span>${t('startExploring')}</span>
+                <span class="fms-cta-circle" aria-hidden="true">${icon('arrow', 18)}</span>
+              </button>
+              <a href="${howHref}" class="fms-btn-ghost">${t('howItWorks')}</a>
+            </div>
+            <ul class="fms-facts fms-rise" style="--i:4">
+              <li><strong>50+</strong><span>${t('factCareers')}</span></li>
+              <li><strong>5</strong><span>${t('factStreams')}</span></li>
+              <li><strong>${TOTAL_STEPS}</strong><span>${t('factSteps')}</span></li>
+            </ul>
           </div>
-          <div class="ss-stat ss-stat--time">
-            <span class="ss-stat-icon" aria-hidden="true">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5" /><path d="M12 7.5V12l3 1.8" /></svg>
-            </span>
-            <span class="ss-stat-copy">
-              <strong>${t('badgeTimeValue')}</strong>
-              <span>${t('badgeTimeLabel')}</span>
-            </span>
-          </div>
-          <div class="ss-stat ss-stat--streams">
-            <span class="ss-stat-icon" aria-hidden="true">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5l2.5 5.2 5.7.8-4.1 4 1 5.7-5.1-2.7-5.1 2.7 1-5.7-4.1-4 5.7-.8L12 3.5z" /></svg>
-            </span>
-            <span class="ss-stat-copy">
-              <strong>${t('badgeStreamsValue')}</strong>
-              <span>${t('badgeStreamsLabel')}</span>
-            </span>
+
+          <div class="fms-scrapbook fms-rise" style="--i:4">
+            <div class="fms-paper">
+              <div class="fms-paper-head">
+                <span class="fms-paper-title">${t('floatTitle')}</span>
+                <span class="fms-seal" aria-hidden="true">05</span>
+              </div>
+              <ul class="fms-sticker-grid">${stickers}</ul>
+              <p class="fms-paper-foot">${t('floatSub')}</p>
+            </div>
+            <svg class="fms-sparkle" width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/><path d="M20 3v4M22 5h-4"/></svg>
           </div>
         </div>
       </section>
@@ -1248,7 +1273,13 @@ function renderResults() {
             <p>${primary.tagline}</p>
           </div>
         </div>
-        <div class="ss-result-hero-pct"><strong>${shares[primary.id]}%</strong><span>${shared ? t('ofTheirProfile') : t('ofYourProfile')}</span></div>
+        <div class="ss-result-hero-pct">
+          <svg class="fms-ring-svg" viewBox="0 0 120 120" aria-hidden="true">
+            <circle cx="60" cy="60" r="52" fill="none" class="fms-ring-track" stroke-width="9" />
+            <circle cx="60" cy="60" r="52" fill="none" class="fms-ring-progress" data-c="326.73" stroke-width="9" stroke-linecap="round" stroke-dasharray="326.73" stroke-dashoffset="0" />
+          </svg>
+          <div class="fms-ring-copy"><strong>${shares[primary.id]}%</strong><span>${shared ? t('ofTheirProfile') : t('ofYourProfile')}</span></div>
+        </div>
       </div>
 
       <div class="ss-share" aria-label="${t('shareThis')}">

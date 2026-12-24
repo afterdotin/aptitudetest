@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta name="theme-color" content="#F8F7F3" />
+  <meta name="theme-color" content="#F4EFE3" />
   <meta name="color-scheme" content="light" />
   <meta name="format-detection" content="telephone=no" />
   <meta name="fms-site-url" content="" />
@@ -68,6 +68,7 @@
   <link rel="preload" href="assets/fonts/fraunces-latin.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="assets/fonts/instrument-sans-latin.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="assets/streamsphere.css?v=14" />
+  <link rel="stylesheet" href="assets/fms-direction.css?v=4" />
 </head>
 <body>
   <div class="ss-root" data-step="welcome">
@@ -96,6 +97,7 @@
         </button>
       </div>
       <div class="claps-progress-track" aria-hidden="true"><div class="claps-progress-bar" id="progress-bar" style="width:0%"></div></div>
+      <div class="fms-progress-segments" id="progress-segments" aria-hidden="true"></div>
     </header>
 
     <main class="claps-main">
@@ -217,6 +219,22 @@
         </div>
       </section>
     </main>
+    <nav class="fms-mobile-dock" aria-label="Explore FitMyStream">
+      <div class="fms-mobile-dock-inner">
+        <a href="#ssg-how" data-i18n-href="#ssg-how" class="fms-dock-link">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg>
+          <span data-i18n="navHow">How it works</span>
+        </a>
+        <a href="#ssg-streams" data-i18n-href="#ssg-streams" class="fms-dock-link">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m16.2 7.8-2.1 6.3-6.3 2.1 2.1-6.3 6.3-2.1Z"/></svg>
+          <span data-i18n="navStreams">Streams</span>
+        </a>
+        <button type="button" class="fms-dock-cta" data-start>
+          <span data-i18n="startExploring">Start the test</span>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </button>
+      </div>
+    </nav>
   </div>
   <div id="menu-sheet" class="ss-menu-sheet" role="dialog" aria-modal="true" aria-labelledby="menu-sheet-title" hidden>
     <div class="ss-menu-backdrop" data-menu-close></div>
@@ -261,7 +279,7 @@
     </div>
   </div>
   <script src="assets/streamsphere-data.js?v=7"></script>
-  <script src="assets/streamsphere-i18n.js?v=14"></script>
-  <script src="assets/streamsphere.js?v=14"></script>
+  <script src="assets/streamsphere-i18n.js?v=15"></script>
+  <script src="assets/streamsphere.js?v=15"></script>
 </body>
 </html>
