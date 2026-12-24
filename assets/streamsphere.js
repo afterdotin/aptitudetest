@@ -1,7 +1,12 @@
 /* FitMyStream – App logic (data in streamsphere-data.js) */
 
-const STEPS = ['welcome', 'grade', 'interests', 'skills', 'personality', 'results', 'careers', 'guidance'];
+const STEPS = ['welcome', 'student', 'grade', 'interests', 'skills', 'personality', 'results', 'careers', 'guidance'];
 const TOTAL_STEPS = STEPS.length;
+const STUDENT_TOKEN_RE = /^[A-Za-z0-9_-]{16,128}$/;
+
+function newAuthState() {
+  return { phone: '', grade: null, mode: 'verify', busy: false, error: '', fieldErrors: {} };
+}
 
 const state = {
   step: 0,
@@ -13,10 +18,75 @@ const state = {
   recommendations: null,
   careerFilter: 'all',
   careerSearch: '',
+  shared: false,
+  sharedInvalid: false,
+  sharedUnavailable: false,
+  sharedToken: null,
+  student: null,
+  auth: newAuthState(),
+  roster: { status: 'idle', items: [] },
+  resultSaveStatus: 'idle',
+  resultUrl: '',
+  resultToken: '',
 };
 
 function $(sel) { return document.querySelector(sel); }
 function $$(sel) { return document.querySelectorAll(sel); }
+
+/* ---- Student sheet API ---------------------------------------------------- */
+function studentsApiBase() {
+  const meta = document.querySelector('meta[name="fms-students-api"]');
+  return (meta?.content || '/api/students').replace(/\/+$/, '');
+}
+
+function apiFailure(code, status, fields = []) {
+  const error = new Error(code);
+  error.code = code;
+  error.status = status;
+  error.fields = fields;
+  return error;
+}
+
+async function readApiResponse(response) {
+  let data = null;
+  try { data = await response.json(); } catch (e) { /* non-JSON error */ }
+  if (!response.ok || !data?.ok) {
+    throw apiFailure(data?.code || `http_${response.status}`, response.status, data?.fields || []);
+  }
+  return data;
+}
+
+async function apiGet(path) {
+  let response;
+  try {
+    response = await fetch(`${studentsApiBase()}${path}`, {
+      method: 'GET',
+      headers: { Accept: 'application/json' },
+    });
+  } catch (e) {
+    throw apiFailure('network_error', 0);
+  }
+  return readApiResponse(response);
+}
+
+async function apiPost(path, body) {
+  let response;
+  try {
+    response = await fetch(`${studentsApiBase()}${path}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify(body),
+    });
+  } catch (e) {
+    throw apiFailure('network_error', 0);
+  }
+  return readApiResponse(response);
+}
+
+function studentErrorKey(error) {
+  if (error?.code === 'phone_already_registered') return 'studentPhoneExists';
+  return 'studentUnavailable';
+}
 
 const STREAM_ICONS = {
   pcm: 'images/streamsphere/icon-pcm.svg',
@@ -354,13 +424,14 @@ function render() {
     mode === 'update' ? [...app.querySelectorAll(`${SELECTABLE}`)].filter((el) => el.classList.contains('selected') || el.classList.contains('active')).map(selectionKey) : []
   );
 
+  const stepName = STEPS[state.step];
   const renderers = {
-    welcome: renderWelcome, grade: renderGrade, interests: renderInterests,
+    welcome: renderWelcome, student: renderStudent, grade: renderGrade, interests: renderInterests,
     skills: renderSkills, personality: renderPersonality, results: renderResults,
     careers: renderCareers, guidance: renderGuidance,
   };
   app.dataset.motion = mode;
-  app.innerHTML = renderers[STEPS[state.step]]?.() || '';
+  app.innerHTML = renderers[stepName]?.() || '';
 
   if (mode === 'update') {
     app.querySelectorAll(SELECTABLE).forEach((el) => {
@@ -372,7 +443,7 @@ function render() {
   } else {
     animateScoreBars(app);
     staggerIn(app);
-    if (STEPS[state.step] === 'results') celebrateResults(app, mode === 'forward');
+    if (stepName === 'results') celebrateResults(app, mode === 'forward');
   }
   bindEvents();
 }
@@ -395,8 +466,8 @@ function staggerIn(root) {
     });
 }
 
-/* Count the best-fit percentage up and, on first arrival, a small confetti burst. */
-function celebrateResults(app, burst) {
+/* Count the best-fit percentage up and stamp the hero on first arrival. */
+function celebrateResults(app, fresh) {
   const num = app.querySelector('.ss-result-hero-pct strong');
   const target = parseInt(num?.textContent, 10);
   if (num && target && !prefersReducedMotion()) {
@@ -411,22 +482,9 @@ function celebrateResults(app, burst) {
     requestAnimationFrame(tick);
   }
   const hero = app.querySelector('.ss-result-hero');
-  if (!burst || !hero || prefersReducedMotion()) return;
-  const colors = ['#8fdd6c', '#ffffff', '#1f9d7a', '#7c6cf0', '#e8982e', '#e2618f', '#3f86e0'];
-  const layer = document.createElement('div');
-  layer.className = 'ss-confetti';
-  layer.setAttribute('aria-hidden', 'true');
-  for (let i = 0; i < 28; i++) {
-    const s = document.createElement('span');
-    const angle = (Math.PI * 2 * i) / 28 + Math.random() * 0.4;
-    const dist = 90 + Math.random() * 120;
-    s.style.cssText = `--x:${Math.cos(angle) * dist}px;--y:${Math.sin(angle) * dist - 40}px;--r:${Math.random() * 540 - 270}deg;--d:${Math.random() * 120}ms;background:${colors[i % colors.length]}`;
-    if (i % 3 === 0) s.classList.add('round');
-    layer.appendChild(s);
-  }
-  hero.appendChild(layer);
-  setTimeout(() => layer.remove(), 1800);
-  haptic([10, 40, 10]);
+  if (!fresh || !hero || prefersReducedMotion()) return;
+  hero.classList.add('ss-fresh');
+  haptic([8, 30, 8]);
 }
 
 /* A short "matching" moment between the last question and the results. */
@@ -434,14 +492,21 @@ function showAnalyzing(done) {
   const app = $('#app');
   if (!app || prefersReducedMotion()) { done(); return; }
   updateProgress();
-  const icons = Object.values(STREAM_ICONS);
   app.dataset.motion = 'forward';
   app.innerHTML = `
     <div class="ss-step ss-analyzing" role="status" aria-live="polite">
-      <div class="ss-orbit-loader" aria-hidden="true">
-        <span class="ss-orbit-core"></span>
-        <span class="ss-orbit-ring"></span>
-        ${icons.map((src, i) => `<img src="${src}" alt="" style="--n:${i}" />`).join('')}
+      <div class="ss-flow-loader" aria-hidden="true">
+        <svg viewBox="0 0 420 190" fill="none">
+          <path class="ss-flow-path ss-flow-path--1" d="M18 95C112 95 138 20 254 20" />
+          <path class="ss-flow-path ss-flow-path--2" d="M18 95C120 95 160 58 254 58" />
+          <path class="ss-flow-path ss-flow-path--3" d="M18 95C130 95 180 95 254 95" />
+          <path class="ss-flow-path ss-flow-path--4" d="M18 95C120 95 160 132 254 132" />
+          <path class="ss-flow-path ss-flow-path--5" d="M18 95C112 95 138 170 254 170" />
+          <circle cx="18" cy="95" r="6" fill="currentColor" />
+          <g class="ss-flow-dots">
+            <circle cx="272" cy="20" r="5" /><circle cx="272" cy="58" r="5" /><circle cx="272" cy="95" r="5" /><circle cx="272" cy="132" r="5" /><circle cx="272" cy="170" r="5" />
+          </g>
+        </svg>
       </div>
       <h2 class="ss-step-title">${t('matching')}</h2>
       <ul class="ss-analyzing-steps">
@@ -499,35 +564,445 @@ function setupSheetDrag(modal) {
 }
 
 function renderWelcome() {
+  let invalidShared = '';
+  if (state.sharedInvalid || state.sharedUnavailable) {
+    const title = state.sharedUnavailable ? t('sharedUnavailableTitle') : t('sharedInvalidTitle');
+    const body = state.sharedUnavailable ? t('sharedUnavailable') : t('sharedInvalid');
+    invalidShared = `
+      <div class="ss-shared-banner ss-shared-banner--invalid" role="alert">
+        <div><strong>${title}</strong><span>${body}</span></div>
+        <button type="button" class="ss-btn ss-btn-primary ss-btn-sm" data-action="next">${t('startExploring')}${icon('arrow', 18)}</button>
+      </div>`;
+  }
+
   return `
     <div class="ss-step ss-welcome">
-      <section class="ss-hero">
-        <span class="ss-pill"><span class="ss-pill-dot" aria-hidden="true"></span>${t('pill')}</span>
-        <h1 class="ss-title">${t('heroTitle')}</h1>
-        <p class="ss-subtitle">${t('heroSub')}</p>
-        <div class="ss-hero-actions">
-          <button type="button" class="ss-btn ss-btn-primary ss-btn-lg" data-action="next">${t('startExploring')}${icon('arrow', 18)}</button>
-          <a class="ss-btn ss-btn-secondary ss-btn-lg" href="#ssg-how${LANG === 'ml' ? '-ml' : ''}">${t('howItWorks')}</a>
-        </div>
-        <ul class="ss-hero-facts">
-          <li><strong>50+</strong><span>${t('factCareers')}</span></li>
-          <li><strong>5</strong><span>${t('factStreams')}</span></li>
-          <li><strong>8</strong><span>${t('factSteps')}</span></li>
-        </ul>
-      </section>
-      <div class="ss-hero-visual">
-        <img src="images/streamsphere/streamsphere-hero.webp" alt="${t('heroAlt')}" class="ss-hero-image" width="520" height="390" loading="eager" />
-        <div class="ss-hero-orbit" aria-hidden="true">
-          ${Object.values(STREAM_ICONS).map((src, i) => `<img src="${src}" alt="" style="--n:${i}" />`).join('')}
-        </div>
-        <div class="ss-hero-float">
-          <div class="ss-hero-streams">
-            ${Object.values(STREAM_ICONS).map((src) => `<img src="${src}" alt="" width="34" height="34" aria-hidden="true" />`).join('')}
+      ${invalidShared}
+      <section class="ss-hero" aria-labelledby="welcome-title">
+        <div class="ss-hero-copy">
+          <h1 class="ss-title" id="welcome-title">${t('heroTitle')}</h1>
+          <p class="ss-hero-sub ss-visually-hidden">${t('heroSub')}</p>
+          <div class="ss-hero-actions">
+            <button type="button" class="ss-btn ss-btn-primary ss-btn-lg" data-action="next">${t('startExploring')}${icon('arrow', 18)}</button>
           </div>
-          <p><strong>${t('floatTitle')}</strong><span>${t('floatSub')}</span></p>
         </div>
-      </div>
+        <div class="ss-hero-collage" role="group" aria-label="${t('heroAlt')}">
+          <div class="ss-portrait ss-portrait--formal">
+            <img src="images/streamsphere/hero/hero-student-formal.webp" width="400" height="400" alt="" loading="eager" decoding="async" />
+          </div>
+          <div class="ss-portrait ss-portrait--yellow">
+            <img src="images/streamsphere/hero/hero-student-yellow.webp" width="680" height="680" alt="" loading="eager" decoding="async" fetchpriority="high" />
+          </div>
+          <div class="ss-portrait ss-portrait--lilac">
+            <img src="images/streamsphere/hero/hero-student-lilac.webp" width="520" height="520" alt="" loading="eager" decoding="async" />
+          </div>
+          <div class="ss-portrait ss-portrait--green">
+            <img src="images/streamsphere/hero/hero-student-green.webp" width="620" height="620" alt="" loading="eager" decoding="async" />
+          </div>
+          <div class="ss-portrait ss-portrait--maroon">
+            <img src="images/streamsphere/hero/hero-student-maroon.webp" width="480" height="480" alt="" loading="eager" decoding="async" />
+          </div>
+          <div class="ss-portrait ss-portrait--books">
+            <img src="images/streamsphere/hero/hero-student-books.webp" width="680" height="850" alt="" loading="eager" decoding="async" />
+          </div>
+          <div class="ss-hero-smiley" aria-hidden="true">
+            <svg viewBox="0 0 64 64" width="64" height="64">
+              <circle cx="32" cy="32" r="31" fill="#F6CD4C" />
+              <circle cx="23" cy="26" r="3" fill="#1D1C18" />
+              <circle cx="41" cy="26" r="3" fill="#1D1C18" />
+              <path d="M19.5 36.5c2.8 5.8 7.3 8.6 12.5 8.6s9.7-2.8 12.5-8.6" fill="none" stroke="#1D1C18" stroke-width="3.2" stroke-linecap="round" />
+            </svg>
+          </div>
+          <div class="ss-stat ss-stat--careers">
+            <span class="ss-stat-icon" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5" /><path d="M15.4 8.6l-2.1 4.7-4.7 2.1 2.1-4.7 4.7-2.1z" /></svg>
+            </span>
+            <span class="ss-stat-copy">
+              <strong>${t('badgeCareersValue')}</strong>
+              <span>${t('badgeCareersLabel')}</span>
+            </span>
+          </div>
+          <div class="ss-stat ss-stat--time">
+            <span class="ss-stat-icon" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5" /><path d="M12 7.5V12l3 1.8" /></svg>
+            </span>
+            <span class="ss-stat-copy">
+              <strong>${t('badgeTimeValue')}</strong>
+              <span>${t('badgeTimeLabel')}</span>
+            </span>
+          </div>
+          <div class="ss-stat ss-stat--streams">
+            <span class="ss-stat-icon" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5l2.5 5.2 5.7.8-4.1 4 1 5.7-5.1-2.7-5.1 2.7 1-5.7-4.1-4 5.7-.8L12 3.5z" /></svg>
+            </span>
+            <span class="ss-stat-copy">
+              <strong>${t('badgeStreamsValue')}</strong>
+              <span>${t('badgeStreamsLabel')}</span>
+            </span>
+          </div>
+        </div>
+      </section>
     </div>`;
+}
+
+/* ---- Student profile and sheet sync -------------------------------------- */
+let progressTimer = null;
+let progressDirty = false;
+let progressSaving = null;
+let studentGeneration = 0;
+
+function snapshotAnswers() {
+  return {
+    grade: state.grade,
+    interests: [...state.interests],
+    skills: [...state.skills],
+    personality: { ...state.personality },
+    personalityIndex: state.personalityIndex,
+    currentStep: STEPS[state.step],
+  };
+}
+
+function applyAnswersSnapshot(answers) {
+  const a = answers && typeof answers === 'object' ? answers : {};
+  state.grade = typeof a.grade === 'string' && GRADE_OPTIONS.some((g) => g.id === a.grade) ? a.grade : null;
+  const interestIds = Array.isArray(a.interests) ? a.interests : [];
+  state.interests = new Set(interestIds.filter((id) => INTERESTS.some((i) => i.id === id)));
+  const skillIds = Array.isArray(a.skills) ? a.skills : [];
+  state.skills = new Set(skillIds.filter((id) => SKILL_OPTIONS.some((sk) => sk.id === id)));
+  const savedPersonality = a.personality && typeof a.personality === 'object' ? a.personality : {};
+  const personality = {};
+  PERSONALITY_QUESTIONS.forEach((q) => {
+    const value = savedPersonality[q.id];
+    if (q.options.some((o) => o.value === value)) personality[q.id] = value;
+  });
+  state.personality = personality;
+  const idx = Number.isInteger(a.personalityIndex) ? a.personalityIndex : 0;
+  state.personalityIndex = Math.max(0, Math.min(PERSONALITY_QUESTIONS.length - 1, idx));
+  state.recommendations = null;
+  state.careerFilter = 'all';
+  state.careerSearch = '';
+  shareCard = null;
+  shareCardKey = '';
+}
+
+function resumeStepFor(student) {
+  const a = student.answers || {};
+  const hasGrade = Boolean(a.grade || student.grade);
+  const hasInterests = Array.isArray(a.interests) && a.interests.length > 0;
+  const hasSkills = Array.isArray(a.skills) && a.skills.length > 0;
+  const current = a.currentStep;
+  if (current === 'personality' && hasGrade && hasInterests && hasSkills) return 'personality';
+  if (current === 'skills' && hasGrade && hasInterests) return 'skills';
+  if (current === 'interests' && hasGrade) return 'interests';
+  if (current === 'results' && hasGrade && hasInterests && hasSkills) return 'personality';
+  return 'grade';
+}
+
+function cancelProgressSync() {
+  clearTimeout(progressTimer);
+  progressTimer = null;
+  progressDirty = false;
+  progressSaving = null;
+  studentGeneration += 1;
+}
+
+function queueProgressSync(delay = 450) {
+  if (!state.student || state.shared || state.student.status === 'Completed') return;
+  const stepName = STEPS[state.step];
+  if (['welcome', 'student', 'results', 'careers', 'guidance'].includes(stepName)) return;
+  clearTimeout(progressTimer);
+  progressDirty = true;
+  progressTimer = setTimeout(() => {
+    progressTimer = null;
+    flushProgressSync();
+  }, delay);
+}
+
+async function flushProgressSync() {
+  clearTimeout(progressTimer);
+  progressTimer = null;
+  if (!state.student || state.shared) return true;
+  if (progressSaving) {
+    try { await progressSaving; } catch (e) { /* handled below */ }
+  }
+  if (!progressDirty) return true;
+  if (!state.student || state.shared || state.student.status === 'Completed') return true;
+
+  progressDirty = false;
+  const student = state.student;
+  const generation = studentGeneration;
+  const answers = snapshotAnswers();
+  if (answers.currentStep === 'results') answers.currentStep = 'personality';
+  const run = apiPost(`/${encodeURIComponent(student.studentId)}/progress`, {
+    accessToken: student.accessToken,
+    answers,
+    language: LANG,
+  }).then(() => true).catch(() => false);
+  progressSaving = run;
+  const ok = await run;
+  if (progressSaving === run) progressSaving = null;
+  if (generation !== studentGeneration || state.student?.studentId !== student.studentId) return true;
+  if (!ok) {
+    progressDirty = true;
+    return false;
+  }
+  if (progressDirty) return flushProgressSync();
+  return true;
+}
+
+function clearSharedLink() {
+  if (location.hash.startsWith('#r=')) history.replaceState(null, '', location.pathname + location.search);
+}
+
+function resetAssessmentState() {
+  clearTimeout(autoAdvanceTimer);
+  cancelProgressSync();
+  Object.assign(state, {
+    grade: null,
+    interests: new Set(),
+    skills: new Set(),
+    personality: {},
+    personalityIndex: 0,
+    recommendations: null,
+    careerFilter: 'all',
+    careerSearch: '',
+    shared: false,
+    sharedInvalid: false,
+    sharedUnavailable: false,
+    sharedToken: null,
+    student: null,
+    auth: newAuthState(),
+    roster: { status: 'idle', items: [] },
+    resultSaveStatus: 'idle',
+    resultUrl: '',
+    resultToken: '',
+  });
+  shareCard = null;
+  shareCardKey = '';
+  if (location.hash) history.replaceState(null, '', location.pathname + location.search);
+}
+
+function renderStudentRoster() {
+  const ready = state.roster.status === 'ready' && state.roster.items.length > 0;
+  return `<details class="ss-roster" id="student-roster"${ready ? '' : ' hidden'}>
+    <summary>${t('studentRosterTitle')}</summary>
+    <p class="ss-roster-note">${t('studentRosterNote')}</p>
+    <div class="ss-roster-list" id="student-roster-list">${ready ? renderRosterList() : ''}</div>
+  </details>`;
+}
+
+function renderRosterList() {
+  if (!state.roster.items.length) return `<p class="ss-empty">${t('studentRosterEmpty')}</p>`;
+  return state.roster.items.map((student, index) => {
+    const percent = Number(student.progress?.percent) || 0;
+    return `<button type="button" class="ss-roster-item" data-roster-index="${index}">
+      <span class="ss-roster-main"><strong>${escapeHtml(student.name || t('studentFallbackName'))}</strong><small>${escapeHtml(student.studentId)} · ${escapeHtml(student.phone)}</small></span>
+      <span class="ss-roster-side"><span>${escapeHtml(t('studentStatus', student.status))}</span><b>${percent}%</b></span>
+    </button>`;
+  }).join('');
+}
+
+function bindRosterItems(container) {
+  if (!container) return;
+  container.querySelectorAll('[data-roster-index]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      if (state.auth.busy) return;
+      const student = state.roster.items[Number(btn.dataset.rosterIndex)];
+      if (!student) return;
+      state.auth.phone = student.phone || '';
+      state.auth.mode = 'verify';
+      state.auth.error = '';
+      state.auth.fieldErrors = {};
+      haptic();
+      render();
+      $('#student-phone')?.focus();
+    });
+  });
+}
+
+function updateRosterDom() {
+  const details = $('#student-roster');
+  if (!details) return;
+  const ready = state.roster.status === 'ready' && state.roster.items.length > 0;
+  details.hidden = !ready;
+  if (!ready) return;
+  const list = $('#student-roster-list');
+  if (list) {
+    list.innerHTML = renderRosterList();
+    bindRosterItems(list);
+  }
+}
+
+function maybeLoadRoster() {
+  if (state.roster.status !== 'idle') return;
+  state.roster.status = 'loading';
+  apiGet('').then((data) => {
+    state.roster.items = Array.isArray(data.students) ? data.students : [];
+    state.roster.status = 'ready';
+    updateRosterDom();
+  }).catch(() => {
+    state.roster.items = [];
+    state.roster.status = 'unavailable';
+    updateRosterDom();
+  });
+}
+
+function renderStudent() {
+  const auth = state.auth;
+  const fieldErrors = auth.fieldErrors || {};
+  const busy = auth.busy;
+  const registerMode = auth.mode === 'register';
+  const gradeChoices = GRADE_OPTIONS.map((g) => {
+    const selected = auth.grade === g.id;
+    return `<button type="button" class="ss-auth-grade-btn${selected ? ' selected' : ''}" data-auth-grade="${g.id}" aria-pressed="${selected}" ${busy ? 'disabled' : ''}>
+      <span aria-hidden="true">${g.icon}</span><span>${g.label}</span>${selected ? check() : ''}
+    </button>`;
+  }).join('');
+  const phoneError = fieldErrors.phone ? `<span class="ss-field-error" id="student-phone-error">${t('studentPhoneError')}</span>` : '';
+  const submitLabel = busy ? t(registerMode ? 'studentCreating' : 'studentFinding') : t(registerMode ? 'studentCreate' : 'studentFind');
+
+  return `
+    <div class="ss-step ss-step--narrow ss-student-step">
+      ${stepHeader(t('step', STEPS.indexOf('student') + 1), t('studentTitle'), t('studentIntro'))}
+      <form class="ss-student-form" id="student-form" novalidate>
+        <div class="ss-field">
+          <label for="student-phone">${t('studentPhone')}</label>
+          <input id="student-phone" name="phone" type="tel" inputmode="tel" maxlength="20" autocomplete="tel-national" value="${escapeHtml(auth.phone)}" placeholder="${t('studentPhonePlaceholder')}" aria-invalid="${fieldErrors.phone ? 'true' : 'false'}"${fieldErrors.phone ? ' aria-describedby="student-phone-error"' : ''} ${busy ? 'disabled' : ''} required />
+          ${phoneError}
+        </div>
+        ${registerMode ? `
+          <div class="ss-auth-new">
+            <h3 class="ss-auth-new-title">${t('studentNewTitle')}</h3>
+            <p class="ss-auth-new-intro">${t('studentNewIntro')}</p>
+            <fieldset class="ss-auth-grade">
+              <legend>${t('studentGrade')}</legend>
+              <div class="ss-auth-grade-grid">${gradeChoices}</div>
+            </fieldset>
+            ${fieldErrors.grade ? `<span class="ss-field-error">${t('studentCheckFields')}</span>` : ''}
+          </div>` : `<p class="ss-form-note">${t('studentVerifyNote')}</p>`}
+        ${auth.error ? `<p class="ss-form-error" role="alert">${t(auth.error)}</p>` : ''}
+        <button type="submit" class="ss-btn ss-btn-primary ss-btn-lg ss-student-submit" ${busy ? 'disabled' : ''}>${submitLabel}${busy ? '' : icon('arrow', 18)}</button>
+        ${registerMode ? `<button type="button" class="ss-auth-switch" data-auth-mode="verify" ${busy ? 'disabled' : ''}>${t('studentSwitchVerify')}</button>` : ''}
+        <p class="ss-form-data-note">${t('studentDataNote')}</p>
+      </form>
+      ${renderStudentRoster()}
+    </div>`;
+}
+
+function focusStudentField(field) {
+  if (field === 'phone') $('#student-phone')?.focus();
+  else if (field === 'grade') $('#app [data-auth-grade]')?.focus();
+}
+
+async function enterExistingStudent(student) {
+  if (student.status === 'Completed') {
+    state.student = student;
+    applyAnswersSnapshot(student.answers);
+    state.resultUrl = student.resultUrl || '';
+    state.resultSaveStatus = 'saved';
+    state.shared = false;
+    state.sharedInvalid = false;
+    state.sharedUnavailable = false;
+    state.sharedToken = null;
+    state.auth = newAuthState();
+    state.step = STEPS.indexOf('results');
+    render();
+    window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+    return;
+  }
+  await startStudentSession(student);
+}
+
+async function startStudentSession(student) {
+  const accessToken = student.accessToken;
+  const data = await apiPost(`/${encodeURIComponent(student.studentId)}/start`, {
+    accessToken,
+    language: LANG,
+  });
+  const started = data.student;
+  state.student = { ...started, accessToken };
+  applyAnswersSnapshot(started.answers);
+  state.resultSaveStatus = 'idle';
+  state.resultUrl = '';
+  state.resultToken = '';
+  state.shared = false;
+  state.sharedInvalid = false;
+  state.sharedUnavailable = false;
+  state.sharedToken = null;
+  state.auth = newAuthState();
+  state.roster = { status: 'idle', items: [] };
+  const next = resumeStepFor(started);
+  state.step = STEPS.indexOf(next);
+  studentGeneration += 1;
+  render();
+  window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+}
+
+async function submitStudentForm() {
+  const auth = state.auth;
+  if (auth.busy) return;
+  const rawPhone = auth.phone.trim();
+  const digits = rawPhone.replace(/\D/g, '');
+  const national = digits.length === 12 && digits.startsWith('91')
+    ? digits.slice(2)
+    : digits.length === 11 && digits.startsWith('0') ? digits.slice(1) : digits;
+  const errors = {};
+  if (!/^[6-9]\d{9}$/.test(national)) errors.phone = true;
+  if (auth.mode === 'register' && !auth.grade) errors.grade = true;
+  auth.phone = rawPhone;
+  if (Object.keys(errors).length) {
+    auth.fieldErrors = errors;
+    auth.error = '';
+    render();
+    focusStudentField(Object.keys(errors)[0]);
+    return;
+  }
+
+  auth.fieldErrors = {};
+  auth.error = '';
+  auth.busy = true;
+  render();
+  try {
+    if (auth.mode === 'verify') {
+      const data = await apiPost('/verify', { phone: rawPhone });
+      if (!data.found) {
+        auth.busy = false;
+        auth.mode = 'register';
+        auth.grade = null;
+        auth.error = '';
+        render();
+        return;
+      }
+      await enterExistingStudent(data.student);
+      return;
+    }
+    const data = await apiPost('/register', {
+      phone: rawPhone,
+      grade: auth.grade,
+      language: LANG,
+    });
+    await startStudentSession(data.student);
+  } catch (error) {
+    if (STEPS[state.step] !== 'student') return;
+    auth.busy = false;
+    if (error.code === 'phone_already_registered') {
+      auth.mode = 'verify';
+      auth.fieldErrors = {};
+      auth.error = 'studentPhoneExists';
+    } else {
+      const fields = Array.isArray(error.fields) ? error.fields : [];
+      const fieldErrors = {};
+      if (fields.includes('phone')) fieldErrors.phone = true;
+      if (fields.includes('grade')) fieldErrors.grade = true;
+      auth.fieldErrors = fieldErrors;
+      auth.error = error.code === 'invalid_request' && Object.keys(fieldErrors).length === 0
+        ? 'studentCheckFields'
+        : studentErrorKey(error);
+    }
+    render();
+    const firstError = Object.keys(auth.fieldErrors)[0];
+    if (firstError) focusStudentField(firstError);
+  }
 }
 
 function renderGrade() {
@@ -543,10 +1018,10 @@ function renderGrade() {
 
   return `
     <div class="ss-step ss-step--narrow ss-step--grade">
-      ${stepHeader(t('step', 2), t('gradeTitle'), t('gradeDesc'))}
+      ${stepHeader(t('step', STEPS.indexOf('grade') + 1), t('gradeTitle'), t('gradeDesc'))}
       <div class="ss-list ss-grade-list" role="radiogroup" aria-label="${t('gradeAria')}">${rows}</div>
     </div>
-    ${navBar({ disabled: !state.grade })}`;
+    ${navBar({ disabled: !state.grade, back: false })}`;
 }
 
 function renderInterests() {
@@ -571,7 +1046,7 @@ function renderInterests() {
   const count = state.interests.size;
   return `
     <div class="ss-step">
-      ${stepHeader(t('step', 3), t('interestsTitle'), t('interestsDesc', INTERESTS.length))}
+      ${stepHeader(t('step', STEPS.indexOf('interests') + 1), t('interestsTitle'), t('interestsDesc', INTERESTS.length))}
       ${groupHtml}
     </div>
     ${navBar({ disabled: count < 1, status: `${t('selected', count)}${count >= 3 ? ` <span class="ss-ok">${icon('check', 14)}</span>` : ''}` })}`;
@@ -590,7 +1065,7 @@ function renderSkills() {
   const count = state.skills.size;
   return `
     <div class="ss-step">
-      ${stepHeader(t('step', 4), t('skillsTitle'), t('skillsDesc'))}
+      ${stepHeader(t('step', STEPS.indexOf('skills') + 1), t('skillsTitle'), t('skillsDesc'))}
       <div class="ss-skill-grid">${cards}</div>
     </div>
     ${navBar({ disabled: count < 1, status: t('selected', count) })}`;
@@ -622,19 +1097,78 @@ function renderPersonality() {
     ${navBar({ action: 'personality-next', disabled: !answered, label: isLast ? t('seeResults') : t('next') })}`;
 }
 
-const STREAM_COLORS = { pcm: '#1f9d7a', pcb: '#7c6cf0', commerce: '#e8982e', arts: '#e2618f', vocational: '#3f86e0' };
+const STREAM_COLORS = { pcm: '#0F766E', pcb: '#6D5BD0', commerce: '#B86E16', arts: '#BE4B6E', vocational: '#2C6FAF' };
 
-function renderScoreChart(sorted, shares) {
+function renderScoreChart(sorted, shares, primaryId) {
   const topShare = Math.max(1, ...sorted.map(([id]) => shares[id] || 0));
-  return sorted.map(([id], i) => {
+  return sorted.map(([id]) => {
     const pct = shares[id] || 0;
     const width = Math.round((pct / topShare) * 100);
-    return `<div class="ss-score-row">
-      <span class="ss-score-label">${STREAMS[id].name}${i === 0 ? ` <span class="ss-score-best">${t('bestFit')}</span>` : ''}</span>
+    return `<div class="ss-score-row" style="--stream:${STREAM_COLORS[id]}">
+      <span class="ss-score-label">${STREAMS[id].name}${id === primaryId ? ` <span class="ss-score-best">${t('bestFit')}</span>` : ''}</span>
       <span class="ss-score-pct">${pct}%</span>
-      <div class="ss-score-track" role="img" aria-label="${t('chartAria', STREAMS[id].name, pct)}"><div class="ss-score-fill" style="width:${width}%;background:${STREAM_COLORS[id]}"></div></div>
+      <div class="ss-score-track" role="img" aria-label="${t('chartAria', STREAMS[id].name, pct)}"><div class="ss-score-fill" style="width:${width}%"></div></div>
     </div>`;
   }).join('');
+}
+
+function resultSaveMarkup() {
+  const status = state.resultSaveStatus;
+  if (status === 'saved') {
+    return `<span class="ss-save-dot" aria-hidden="true">${icon('check', 14)}</span><span>${t('resultSaved')}</span>`;
+  }
+  if (status === 'error') {
+    return `<span class="ss-save-dot ss-save-dot--error" aria-hidden="true">!</span><span>${t('resultSaveFailed')}</span><button type="button" class="ss-btn ss-btn-secondary ss-btn-sm" data-action="retry-result">${t('resultRetry')}</button>`;
+  }
+  return `<span class="ss-save-spinner" aria-hidden="true"></span><span>${t('resultSaving')}</span>`;
+}
+
+function updateResultSaveStatus() {
+  const el = $('#result-save-status');
+  if (!el || state.shared) return;
+  el.className = `ss-save-status ss-save-status--${state.resultSaveStatus}`;
+  el.innerHTML = resultSaveMarkup();
+  const retry = el.querySelector('[data-action="retry-result"]');
+  retry?.addEventListener('click', () => {
+    if (state.resultSaveStatus === 'error') ensureResultSaved();
+  });
+}
+
+async function ensureResultSaved() {
+  if (state.shared || !state.student || !state.recommendations) return;
+  if (state.resultSaveStatus === 'saving' || state.resultSaveStatus === 'saved') return;
+  state.resultSaveStatus = 'saving';
+  updateResultSaveStatus();
+  clearTimeout(progressTimer);
+  progressTimer = null;
+  if (progressDirty || progressSaving) {
+    try { await flushProgressSync(); } catch (e) { /* result still carries the full profile */ }
+  }
+  const rec = state.recommendations;
+  const answers = snapshotAnswers();
+  const student = state.student;
+  const generation = studentGeneration;
+  try {
+    const data = await apiPost(`/${encodeURIComponent(student.studentId)}/result`, {
+      accessToken: student.accessToken,
+      answers,
+      shares: rec.shares,
+      primaryStreamId: rec.primary.id,
+      recommendedCareers: rec.careers.slice(0, 6).map((c) => c.title),
+      strengths: rec.strengths,
+      language: LANG,
+    });
+    if (generation !== studentGeneration || state.student?.studentId !== student.studentId) return;
+    state.resultToken = data.resultToken;
+    state.resultUrl = data.resultUrl || '';
+    state.student = { ...student, status: 'Completed', resultUrl: state.resultUrl };
+    state.resultSaveStatus = 'saved';
+    progressDirty = false;
+  } catch (error) {
+    if (generation !== studentGeneration || state.student?.studentId !== student.studentId) return;
+    state.resultSaveStatus = 'error';
+  }
+  updateResultSaveStatus();
 }
 
 function renderResults() {
@@ -697,11 +1231,13 @@ function renderResults() {
       <div><strong>${t('sharedTitle')}</strong><span>${t('sharedSub')}</span></div>
       <button type="button" class="ss-btn ss-btn-accent ss-btn-sm" data-action="restart">${t('takeQuiz')}</button>
     </div>` : '';
+  const saveStatus = shared ? '' : `<div id="result-save-status" class="ss-save-status ss-save-status--${state.resultSaveStatus}" role="status" aria-live="polite">${resultSaveMarkup()}</div>`;
 
   return `
     <div class="ss-step ss-step--wide">
       ${sharedBanner}
       ${stepHeader(shared ? t('sharedKicker') : t('yourResults'), shared ? t('sharedHeading') : heading, shared ? '' : profile, true)}
+      ${saveStatus}
 
       <div class="ss-result-hero ss-result-stream--${primary.id}">
         <div class="ss-result-hero-main">
@@ -722,6 +1258,7 @@ function renderResults() {
           <button type="button" class="ss-share-chip" data-share="image">${icon('download', 18)}${t('saveImage')}</button>
           <button type="button" class="ss-share-chip" data-share="link">${icon('link', 18)}${t('copyLink')}</button>
         </div>
+        <p class="ss-share-note">${t('sharePrivacyNote')}</p>
       </div>
 
       ${closeCallNote}
@@ -732,7 +1269,7 @@ function renderResults() {
         <div class="ss-card ss-chart-card">
           <h4>${t('answersSplit')}</h4>
           <p class="ss-chart-note">${t('chartNote')}</p>
-          ${renderScoreChart(sorted, shares)}
+          ${renderScoreChart(sorted, shares, primary.id)}
         </div>
         <div class="ss-card ss-profile-card">
           <h4>${t('yourInterests')}</h4>
@@ -752,7 +1289,7 @@ function renderResults() {
 
       <p class="ss-footnote">${t('resultsFootnote')}</p>
     </div>
-    ${navBar({ label: t('exploreCareers', state.recommendations.careers.length) })}`;
+    ${navBar({ label: t('exploreCareers', state.recommendations.careers.length), back: false })}`;
 }
 
 function escapeHtml(value) {
@@ -802,7 +1339,7 @@ function renderCareers() {
 
   return `
     <div class="ss-step ss-step--wide">
-      ${stepHeader(t('step', 7), t('careersTitle'), t('careersDesc', careers.length, topCount > 0))}
+      ${stepHeader(t('step', STEPS.indexOf('careers') + 1), t('careersTitle'), t('careersDesc', careers.length, topCount > 0))}
       <div class="ss-career-tools">
         <label class="ss-search-wrap">
           ${icon('search', 18)}
@@ -870,8 +1407,7 @@ function renderGuidance() {
   return `
     <div class="ss-step ss-step--narrow ss-guidance">
       <div class="ss-guidance-hero">
-        <img src="images/streamsphere/streamsphere-pattern.webp" alt="" class="ss-guidance-bg" aria-hidden="true" />
-        <span class="ss-step-kicker">${t('step', 8)}</span>
+        <span class="ss-step-kicker">${t('step', STEPS.indexOf('guidance') + 1)}</span>
         <h2 class="ss-step-title">${t('journeyTitle')}</h2>
         <blockquote>${t('journeyQuote')}</blockquote>
       </div>
@@ -888,6 +1424,9 @@ function renderGuidance() {
 
 function goTo(step) {
   state.step = step;
+  if (state.student && !state.shared && step > STEPS.indexOf('student') && step < STEPS.indexOf('results')) {
+    queueProgressSync();
+  }
   render();
   window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
 }
@@ -896,6 +1435,11 @@ function bindEvents() {
   $$('#app [data-action="next"]').forEach((btn) => {
     btn.addEventListener('click', () => {
       if (STEPS[state.step] === 'personality') return;
+      if (STEPS[state.step] === 'welcome') {
+        state.sharedInvalid = false;
+        state.sharedUnavailable = false;
+        clearSharedLink();
+      }
       if (STEPS[state.step] === 'skills') state.personalityIndex = 0;
       if (['grade', 'interests', 'skills'].includes(STEPS[state.step])) state.recommendations = null;
       goTo(state.step + 1);
@@ -908,15 +1452,11 @@ function bindEvents() {
       if (STEPS[state.step] === 'personality' && state.personalityIndex > 0) {
         state.personalityIndex--;
         render();
+        queueProgressSync();
         return;
       }
       if (STEPS[state.step] === 'personality') { goTo(STEPS.indexOf('skills')); return; }
-      if (STEPS[state.step] === 'results') {
-        state.personalityIndex = PERSONALITY_QUESTIONS.length - 1;
-        state.recommendations = null;
-        goTo(STEPS.indexOf('personality'));
-        return;
-      }
+      if (STEPS[state.step] === 'results') return;
       goTo(Math.max(0, state.step - 1));
     });
   });
@@ -924,10 +1464,14 @@ function bindEvents() {
   $$('#app [data-action="restart"]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const wasShared = state.shared;
-      Object.assign(state, { grade: null, interests: new Set(), skills: new Set(), personality: {}, personalityIndex: 0, recommendations: null, careerFilter: 'all', careerSearch: '', shared: false });
-      shareCard = null;
-      if (location.hash) history.replaceState(null, '', location.pathname + location.search);
-      goTo(wasShared ? 1 : 0);
+      resetAssessmentState();
+      goTo(wasShared ? STEPS.indexOf('student') : 0);
+    });
+  });
+
+  $$('#app [data-action="retry-result"]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      if (state.resultSaveStatus === 'error') ensureResultSaved();
     });
   });
 
@@ -936,8 +1480,47 @@ function bindEvents() {
   });
   if (STEPS[state.step] === 'results') prepareShareCard();
 
+  const studentForm = $('#student-form');
+  if (studentForm) {
+    const phoneInput = $('#student-phone');
+    phoneInput?.addEventListener('input', (e) => {
+      state.auth.phone = e.target.value;
+      if (state.auth.fieldErrors.phone) {
+        delete state.auth.fieldErrors.phone;
+        phoneInput.setAttribute('aria-invalid', 'false');
+      }
+    });
+    studentForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      submitStudentForm();
+    });
+    $$('#app [data-auth-mode]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.auth.mode = btn.dataset.authMode === 'register' ? 'register' : 'verify';
+        state.auth.error = '';
+        state.auth.fieldErrors = {};
+        render();
+      });
+    });
+    $$('#app [data-auth-grade]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.auth.grade = btn.dataset.authGrade;
+        if (state.auth.fieldErrors.grade) delete state.auth.fieldErrors.grade;
+        haptic();
+        render();
+      });
+    });
+    bindRosterItems($('#student-roster-list'));
+    maybeLoadRoster();
+  }
+
   $$('#app [data-grade]').forEach((btn) => {
-    btn.addEventListener('click', () => { haptic(); state.grade = btn.dataset.grade; render(); });
+    btn.addEventListener('click', () => {
+      haptic();
+      state.grade = btn.dataset.grade;
+      render();
+      queueProgressSync();
+    });
   });
 
   $$('#app [data-interest]').forEach((btn) => {
@@ -946,6 +1529,7 @@ function bindEvents() {
       state.interests.has(id) ? state.interests.delete(id) : state.interests.add(id);
       haptic();
       render();
+      queueProgressSync();
     });
   });
 
@@ -955,6 +1539,7 @@ function bindEvents() {
       state.skills.has(id) ? state.skills.delete(id) : state.skills.add(id);
       haptic();
       render();
+      queueProgressSync();
     });
   });
 
@@ -964,6 +1549,7 @@ function bindEvents() {
       state.personality[btn.dataset.question] = btn.dataset.value;
       haptic();
       render();
+      queueProgressSync();
       clearTimeout(autoAdvanceTimer);
       const idx = state.personalityIndex;
       if (idx < PERSONALITY_QUESTIONS.length - 1) {
@@ -971,6 +1557,7 @@ function bindEvents() {
           if (STEPS[state.step] === 'personality' && state.personalityIndex === idx) {
             state.personalityIndex++;
             render();
+            queueProgressSync();
           }
         }, 450);
       }
@@ -983,6 +1570,7 @@ function bindEvents() {
       if (state.personalityIndex < PERSONALITY_QUESTIONS.length - 1) {
         state.personalityIndex++;
         render();
+        queueProgressSync();
       } else {
         state.recommendations = null;
         showAnalyzing(() => goTo(STEPS.indexOf('results')));
@@ -1012,6 +1600,7 @@ function bindEvents() {
 
   bindCareerCards($('.ss-career-grid'));
   bindModalClose();
+  if (STEPS[state.step] === 'results' && !state.shared && state.resultSaveStatus === 'idle') ensureResultSaved();
 }
 
 function bindCareerCards(root) {
@@ -1022,6 +1611,11 @@ function bindCareerCards(root) {
 }
 
 let modalReturnFocus = null;
+function syncScrollLock() {
+  const careerOpen = $('#career-modal')?.classList.contains('hidden') === false;
+  document.documentElement.classList.toggle('ss-lock', careerOpen || langPickerOpen() || menuOpen());
+}
+
 function openCareerModal(careerId) {
   const modal = $('#career-modal');
   const body = $('#career-modal-body');
@@ -1031,7 +1625,7 @@ function openCareerModal(careerId) {
   clearTimeout(closeTimer);
   modal.classList.remove('hidden', 'closing');
   modal.setAttribute('aria-hidden', 'false');
-  document.documentElement.classList.add('ss-lock');
+  syncScrollLock();
   const content = modal.querySelector('.ss-modal-content');
   if (content) { content.scrollTop = 0; content.style.transform = ''; }
   bindCareerCards(body);
@@ -1050,7 +1644,7 @@ function closeCareerModal() {
     const content = modal.querySelector('.ss-modal-content');
     if (content) content.style.transform = '';
     modal.setAttribute('aria-hidden', 'true');
-    document.documentElement.classList.remove('ss-lock');
+    syncScrollLock();
     modalReturnFocus?.focus?.({ preventScroll: true });
   };
   if (prefersReducedMotion()) { finish(); return; }
@@ -1113,11 +1707,11 @@ async function switchLanguage(lang, { remember = true } = {}) {
   shareCard = null;
   updateLangButton();
   if (document.getElementById('app')) render();
+  if (state.student && !state.shared) queueProgressSync(0);
 }
 
 function updateLangButton() {
-  const code = $('.ss-lang-btn [data-lang-code]');
-  if (code) code.textContent = t('langCode');
+  $$('[data-lang-code]').forEach((code) => { code.textContent = t('langCode'); });
   $('.ss-lang-btn')?.setAttribute('aria-label', `${t('langButton')} / Language`);
 }
 
@@ -1129,7 +1723,7 @@ function openLanguagePicker({ firstVisit = false } = {}) {
   sheet.hidden = false;
   sheet.classList.toggle('ss-lang-first', firstVisit);
   sheet.classList.remove('closing');
-  document.documentElement.classList.add('ss-lock');
+  syncScrollLock();
   const current = sheet.querySelector(`[data-lang-choice="${LANG}"]`);
   (firstVisit ? sheet.querySelector('[data-lang-choice]') : current)?.focus({ preventScroll: true });
 }
@@ -1140,7 +1734,7 @@ function closeLanguagePicker() {
   const finish = () => {
     sheet.hidden = true;
     sheet.classList.remove('closing');
-    if ($('#career-modal')?.classList.contains('hidden') !== false) document.documentElement.classList.remove('ss-lock');
+    syncScrollLock();
     langReturnFocus?.focus?.({ preventScroll: true });
   };
   if (prefersReducedMotion()) { finish(); return; }
@@ -1173,33 +1767,149 @@ function setupLanguagePicker() {
   });
 }
 
+let menuReturnFocus = null;
+let menuCloseTimer = null;
+function menuOpen() {
+  const sheet = $('#menu-sheet');
+  return Boolean(sheet && !sheet.hidden);
+}
+
+function openMenu() {
+  const sheet = $('#menu-sheet');
+  if (!sheet || (!sheet.hidden && !sheet.classList.contains('closing'))) return;
+  clearTimeout(menuCloseTimer);
+  menuReturnFocus = $('.ss-menu-btn') || document.activeElement;
+  sheet.hidden = false;
+  sheet.classList.remove('closing');
+  $('.ss-menu-btn')?.setAttribute('aria-expanded', 'true');
+  syncScrollLock();
+  sheet.querySelector('.ss-menu-close')?.focus({ preventScroll: true });
+}
+
+function closeMenu({ immediate = false, restoreFocus = true } = {}) {
+  const sheet = $('#menu-sheet');
+  if (!sheet || sheet.hidden) return;
+  $('.ss-menu-btn')?.setAttribute('aria-expanded', 'false');
+  clearTimeout(menuCloseTimer);
+  const finish = () => {
+    sheet.hidden = true;
+    sheet.classList.remove('closing');
+    syncScrollLock();
+    if (restoreFocus) menuReturnFocus?.focus?.({ preventScroll: true });
+  };
+  if (immediate || prefersReducedMotion()) { finish(); return; }
+  sheet.classList.add('closing');
+  menuCloseTimer = setTimeout(finish, 220);
+}
+
+function setupMobileMenu() {
+  const sheet = $('#menu-sheet');
+  const trigger = $('.ss-menu-btn');
+  if (!sheet || !trigger) return;
+  trigger.addEventListener('click', () => {
+    haptic();
+    openMenu();
+  });
+  sheet.querySelectorAll('[data-menu-close]').forEach((el) => el.addEventListener('click', () => closeMenu()));
+  sheet.querySelectorAll('.ss-menu-links a').forEach((link) => {
+    link.addEventListener('click', () => closeMenu({ immediate: true, restoreFocus: false }));
+  });
+  sheet.querySelector('[data-menu-language]')?.addEventListener('click', () => {
+    haptic();
+    closeMenu({ immediate: true, restoreFocus: true });
+    openLanguagePicker();
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && menuOpen()) closeMenu();
+  });
+  window.addEventListener('resize', () => {
+    if (window.innerWidth >= 900 && menuOpen()) closeMenu({ immediate: true, restoreFocus: false });
+  });
+}
+
 async function bootStreamSphere() {
   const saved = savedLanguage();
   const ok = await loadLanguageData(saved || 'en');
   setLanguage(saved && ok ? saved : 'en');
   if (saved && ok && new URLSearchParams(location.search).get('lang')) rememberLanguage(saved);
   setupLanguagePicker();
+  setupMobileMenu();
   updateLangButton();
-  initStreamSphere();
+  await initStreamSphere();
   if (!saved) openLanguagePicker({ firstVisit: true });
 }
 
-function initStreamSphere() {
+async function initStreamSphere() {
   lastPosition = null;
   // Static "Start" buttons live outside #app, so they are bound once here.
   if (!initStreamSphere.bound) {
     initStreamSphere.bound = true;
-    $$('[data-start]').forEach((btn) => btn.addEventListener('click', () => { if (state.step === 0) goTo(1); }));
+    $$('[data-start]').forEach((btn) => btn.addEventListener('click', () => {
+      if (state.step === 0) {
+        state.sharedInvalid = false;
+        state.sharedUnavailable = false;
+        clearSharedLink();
+        goTo(STEPS.indexOf('student'));
+      }
+    }));
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !langPickerOpen()) closeCareerModal(); });
     document.addEventListener('keydown', handleShortcut);
     document.addEventListener('pointerdown', () => { tabbing = false; }, true);
     setupScrollReveal();
   }
-  // Opened from a shared link: rebuild that result and show it.
-  if (location.hash.startsWith('#r=') && decodeResult(location.hash.slice(3))) {
-    state.shared = true;
-    state.recommendations = null;
-    state.step = STEPS.indexOf('results');
+
+  // Opened from a shared link: tokenized sheet results load from the API; legacy links decode locally.
+  if (location.hash.startsWith('#r=')) {
+    const code = location.hash.slice(3);
+    if (STUDENT_TOKEN_RE.test(code)) {
+      state.sharedToken = code;
+      const app = $('#app');
+      if (app) {
+        app.dataset.motion = 'forward';
+        app.innerHTML = `<div class="ss-step ss-step--narrow ss-shared-loading" role="status"><p class="ss-empty">${t('sharedLoading')}</p></div>`;
+      }
+      try {
+        const data = await apiGet(`/result?token=${encodeURIComponent(code)}`);
+        applyAnswersSnapshot(data.result?.answers);
+        state.shared = true;
+        state.sharedInvalid = false;
+        state.sharedUnavailable = false;
+        state.student = null;
+        state.resultSaveStatus = 'saved';
+        state.resultUrl = '';
+        state.resultToken = '';
+        state.step = STEPS.indexOf('results');
+      } catch (error) {
+        state.shared = false;
+        state.sharedToken = null;
+        if (error.status === 404 || error.code === 'result_not_found') {
+          history.replaceState(null, '', location.pathname + location.search);
+          state.sharedInvalid = true;
+          state.sharedUnavailable = false;
+        } else {
+          state.sharedInvalid = false;
+          state.sharedUnavailable = true;
+        }
+        state.step = 0;
+      }
+    } else if (decodeResult(code)) {
+      state.shared = true;
+      state.sharedInvalid = false;
+      state.sharedUnavailable = false;
+      state.sharedToken = null;
+      state.student = null;
+      state.resultSaveStatus = 'saved';
+      state.recommendations = null;
+      state.step = STEPS.indexOf('results');
+    } else {
+      history.replaceState(null, '', location.pathname + location.search);
+      state.shared = false;
+      state.sharedToken = null;
+      state.sharedInvalid = true;
+      state.sharedUnavailable = false;
+      state.recommendations = null;
+      state.step = 0;
+    }
   }
   if (document.getElementById('app')) render();
 }
@@ -1219,20 +1929,52 @@ function encodeResult() {
 
 function decodeResult(code) {
   try {
-    const [v, g, i, s, p] = decodeURIComponent(code).split('.');
+    const parts = decodeURIComponent(code).split('.');
+    if (parts.length !== 5) return false;
+    const [v, gs, is, ss, ps] = parts;
     if (v !== '1') return false;
-    const pick = (list, str) => (str ? str.split('-') : []).map((n) => list[parseInt(n, 36)]?.id).filter(Boolean);
-    const interests = pick(INTERESTS, i);
-    if (!interests.length || !GRADE_OPTIONS[+g]) return false;
+
+    const parseIndex = (token, list) => {
+      if (!/^[0-9a-z]+$/.test(token)) return -1;
+      const index = parseInt(token, 36);
+      if (!Number.isInteger(index) || index < 0 || index >= list.length || index.toString(36) !== token) return -1;
+      return index;
+    };
+    const parseList = (value, list) => {
+      if (!value) return null;
+      const tokens = value.split('-');
+      if (tokens.length > list.length) return null;
+      const seen = new Set();
+      const indices = [];
+      for (const token of tokens) {
+        const index = parseIndex(token, list);
+        if (index < 0 || seen.has(index)) return null;
+        seen.add(index);
+        indices.push(index);
+      }
+      return indices;
+    };
+
+    const gradeIndex = parseIndex(gs, GRADE_OPTIONS);
+    if (gradeIndex < 0) return false;
+    const interestIndices = parseList(is, INTERESTS);
+    if (!interestIndices) return false;
+    const skillIndices = parseList(ss, SKILL_OPTIONS);
+    if (!skillIndices) return false;
+    if (ps.length !== PERSONALITY_QUESTIONS.length) return false;
+
     const personality = {};
-    PERSONALITY_QUESTIONS.forEach((q, n) => {
-      const opt = q.options[parseInt(p?.[n], 36)];
-      if (opt) personality[q.id] = opt.value;
-    });
+    for (let n = 0; n < PERSONALITY_QUESTIONS.length; n++) {
+      const q = PERSONALITY_QUESTIONS[n];
+      const choice = parseIndex(ps[n], q.options);
+      if (choice < 0) return false;
+      personality[q.id] = q.options[choice].value;
+    }
+
     Object.assign(state, {
-      grade: GRADE_OPTIONS[+g].id,
-      interests: new Set(interests),
-      skills: new Set(pick(SKILL_OPTIONS, s)),
+      grade: GRADE_OPTIONS[gradeIndex].id,
+      interests: new Set(interestIndices.map((index) => INTERESTS[index].id)),
+      skills: new Set(skillIndices.map((index) => SKILL_OPTIONS[index].id)),
       personality,
       personalityIndex: PERSONALITY_QUESTIONS.length - 1,
     });
@@ -1242,7 +1984,27 @@ function decodeResult(code) {
   }
 }
 
-const shareUrl = () => `${location.origin}${location.pathname}${LANG === 'ml' ? '?lang=ml' : ''}#r=${encodeResult()}`;
+function tokenShareUrl(token) {
+  const url = new URL(`${location.origin}${location.pathname}`);
+  url.searchParams.set('lang', LANG);
+  url.hash = `r=${token}`;
+  return url.href;
+}
+
+function shareUrl() {
+  if (state.shared) {
+    return state.sharedToken ? tokenShareUrl(state.sharedToken) : tokenShareUrl(encodeResult());
+  }
+  if (state.resultUrl) {
+    try {
+      const url = new URL(state.resultUrl, location.href);
+      url.searchParams.set('lang', LANG);
+      return url.href;
+    } catch (e) { /* fall through to the answer-encoded link */ }
+  }
+  return tokenShareUrl(encodeResult());
+}
+
 function shareText() {
   const { primary, shares } = state.recommendations;
   return t(state.shared ? 'shareTextShared' : 'shareTextMine', primary.name, shares[primary.id], shareUrl());
@@ -1312,95 +2074,167 @@ async function drawShareCard() {
   const { primary, shares, sorted } = state.recommendations;
   const W = 1080;
   const H = 1920;
-  const PAD = 96;
-  const F = LANG === 'ml'
-    ? '"Anek Malayalam", "Noto Sans Malayalam", sans-serif'
-    : '-apple-system, BlinkMacSystemFont, "SF Pro Display", Inter, "Segoe UI", Roboto, sans-serif';
-  if (LANG === 'ml' && document.fonts?.load) {
-    try { await Promise.all(['400', '500', '600', '700'].map((w) => document.fonts.load(`${w} 40px "Anek Malayalam"`, 'മലയാളം'))); } catch (e) { /* fall back */ }
+  const PAD = 90;
+  const INK = '#12271E';
+  const PAPER = '#F4EFE3';
+  const LIME = '#D6F15A';
+  const MUTED = 'rgba(18, 39, 30, 0.68)';
+  const isMl = LANG === 'ml';
+  const DISPLAY = isMl ? '"Anek Malayalam", sans-serif' : '"Fraunces", Georgia, serif';
+  const UI = isMl ? '"Anek Malayalam", sans-serif' : '"Instrument Sans", Arial, sans-serif';
+  const BRAND = '"Fraunces", Georgia, serif';
+  if (document.fonts?.load) {
+    try {
+      const loads = [
+        document.fonts.load('700 42px "Fraunces"', 'FitMy'),
+        document.fonts.load('italic 600 42px "Fraunces"', 'Stream'),
+      ];
+      if (isMl) loads.push(document.fonts.load('600 64px "Anek Malayalam"', 'മലയാളം'));
+      else loads.push(
+        document.fonts.load('700 48px "Fraunces"', 'Science (PCM)'),
+        document.fonts.load('700 48px "Instrument Sans"', 'FitMyStream'),
+      );
+      await Promise.all(loads);
+    } catch (e) { /* fall back */ }
   }
+
   const c = document.createElement('canvas');
   c.width = W; c.height = H;
   const x = c.getContext('2d');
 
-  // Background: deep forest gradient with lime glows.
-  const bg = x.createLinearGradient(0, 0, W * 0.6, H);
-  bg.addColorStop(0, '#2f5b45'); bg.addColorStop(0.45, '#1e3a2c'); bg.addColorStop(1, '#10201a');
-  x.fillStyle = bg; x.fillRect(0, 0, W, H);
-  [[W - 80, 240, 560, 0.38], [60, 1380, 640, 0.16]].forEach(([cx, cy, r, a]) => {
-    const glow = x.createRadialGradient(cx, cy, 0, cx, cy, r);
-    glow.addColorStop(0, `rgba(143,221,108,${a})`); glow.addColorStop(1, 'rgba(143,221,108,0)');
-    x.fillStyle = glow; x.fillRect(0, 0, W, H);
-  });
+  // Paper ground and field-note frame.
+  x.fillStyle = PAPER; x.fillRect(0, 0, W, H);
+  x.strokeStyle = INK; x.lineWidth = 3; x.strokeRect(48, 48, W - 96, H - 96);
 
-  // Brand.
-  x.fillStyle = '#8fdd6c'; rr(x, PAD, 210, 64, 64, 18); x.fill();
-  x.fillStyle = '#1e3a2c'; x.beginPath(); x.arc(PAD + 32, 242, 12, 0, Math.PI * 2); x.fill();
-  x.fillStyle = '#ffffff'; x.font = `700 46px ${F}`; x.textBaseline = 'middle';
-  x.fillText('FitMyStream', PAD + 88, 244);
+  // Header: mark, wordmark, issue number.
+  const mark = await loadImage('images/streamsphere/fitmystream-mark.svg');
+  if (mark) x.drawImage(mark, PAD, 82, 64, 64);
+  x.fillStyle = INK; x.textBaseline = 'alphabetic'; x.textAlign = 'left';
+  const brandX = PAD + 78;
+  x.font = `700 42px ${BRAND}`;
+  const brandFitWidth = x.measureText('FitMy').width;
+  x.font = `italic 600 42px ${BRAND}`;
+  const brandStreamWidth = x.measureText('Stream').width;
+  x.fillStyle = LIME;
+  x.fillRect(brandX + brandFitWidth - 1, 114, brandStreamWidth + 4, 14);
+  x.fillStyle = INK;
+  x.font = `700 42px ${BRAND}`;
+  x.fillText('FitMy', brandX, 130);
+  x.font = `italic 600 42px ${BRAND}`;
+  x.fillText('Stream', brandX + brandFitWidth + 1, 130);
+  x.textAlign = 'right'; x.font = `700 26px ${UI}`;
+  x.fillText('No. 05', W - PAD, 124);
+  x.textAlign = 'left';
+  x.fillStyle = INK; x.fillRect(PAD, 178, W - PAD * 2, 3);
 
-  // Kicker + stream.
-  let y = 384;
-  x.textBaseline = 'alphabetic';
-  x.fillStyle = '#8fdd6c'; x.font = `700 38px ${F}`;
-  x.fillText(state.shared ? t('cardKickerShared') : t('cardKickerMine'), PAD, y);
-  y += 50;
-  x.fillStyle = '#ffffff'; rr(x, PAD, y, 150, 150, 40); x.fill();
-  const icon = await loadImage(STREAM_ICONS[primary.id]);
-  if (icon) x.drawImage(icon, PAD + 17, y + 17, 116, 116);
-  y += 150 + 116;
+  // Kicker with highlighter stroke.
+  const kicker = state.shared ? t('cardKickerShared') : t('cardKickerMine');
+  x.font = `700 26px ${UI}`;
+  const kw = Math.min(x.measureText(kicker).width, W - PAD * 2 - 24);
+  x.fillStyle = LIME; x.fillRect(PAD - 6, 220, kw + 22, 38);
+  x.fillStyle = INK; x.fillText(kicker, PAD, 250);
 
-  let size = 112;
-  x.font = `800 ${size}px ${F}`;
-  if (x.measureText(primary.name).width > W - PAD * 2) { size = 92; x.font = `800 ${size}px ${F}`; }
-  const nameLines = wrapLines(x, primary.name, W - PAD * 2);
-  x.fillStyle = '#ffffff';
-  nameLines.forEach((l, n) => x.fillText(l, PAD, y + n * size * 1.05));
-  y += (nameLines.length - 1) * size * 1.05 + 70;
-  x.fillStyle = 'rgba(255,255,255,0.72)'; x.font = `400 46px ${F}`;
-  // Longer taglines (Malayalam) wrap onto a second line.
-  const tagLines = wrapLines(x, primary.tagline, W - PAD * 2).slice(0, 2);
-  tagLines.forEach((l, n) => x.fillText(l, PAD, y + n * 58));
-  y += (tagLines.length - 1) * 58;
+  // Best-fit stream name.
+  let nameSize = 104;
+  let nameLines = [];
+  for (; nameSize >= 76; nameSize -= 4) {
+    x.font = `700 ${nameSize}px ${DISPLAY}`;
+    nameLines = wrapLines(x, primary.name, W - PAD * 2);
+    if (nameLines.length <= 2) break;
+  }
+  x.fillStyle = INK;
+  const nameTop = 394;
+  const nameLead = nameSize * 1.02;
+  nameLines.forEach((line, n) => x.fillText(line, PAD, nameTop + n * nameLead));
 
-  // Big percentage.
-  y += 210;
-  x.fillStyle = '#8fdd6c'; x.font = `800 196px ${F}`;
+  // Tagline.
+  const tagTop = nameTop + (nameLines.length - 1) * nameLead + nameSize * 0.55 + 54;
+  x.fillStyle = MUTED; x.font = `400 37px ${UI}`;
+  const tagLines = wrapLines(x, primary.tagline, W - PAD * 2).slice(0, 3);
+  tagLines.forEach((line, n) => x.fillText(line, PAD, tagTop + n * 48));
+
+  // Lime percentage stamp, centred in the gap before the split panel.
+  const stampW = 430;
+  const stampH = 236;
+  const panelY = 1194;
+  const tagBottom = tagTop + Math.max(0, tagLines.length - 1) * 48 + 10;
+  const stampY = Math.min(900, Math.round((tagBottom + panelY - stampH) / 2));
+  x.fillStyle = LIME; x.fillRect(PAD, stampY, stampW, stampH);
+  x.strokeStyle = INK; x.lineWidth = 4; x.strokeRect(PAD, stampY, stampW, stampH);
+  let pctSize = 154;
   const pct = `${shares[primary.id]}%`;
-  x.fillText(pct, PAD - 8, y);
-  const pw = x.measureText(pct).width;
-  x.fillStyle = 'rgba(255,255,255,0.72)'; x.font = `500 44px ${F}`;
-  x.fillText(t('cardOfProfile'), PAD + pw + 24, y - 20);
+  do {
+    x.font = `700 ${pctSize}px ${DISPLAY}`;
+    if (x.measureText(pct).width <= stampW - 44) break;
+    pctSize -= 6;
+  } while (pctSize > 90);
+  x.fillStyle = INK;
+  x.fillText(pct, PAD + 22, stampY + 166);
+  x.font = `700 24px ${UI}`;
+  x.fillText(t('cardOfProfile'), PAD + 26, stampY + 210);
 
-  // Split across tracks.
-  y += 56;
-  const rows = sorted.slice(0, 5);
-  const panelH = 90 + rows.length * 80;
-  x.fillStyle = 'rgba(255,255,255,0.08)'; rr(x, PAD - 24, y, W - (PAD - 24) * 2, panelH, 44); x.fill();
-  const ctaY = Math.max(H - 330, y + panelH + 110);
-  x.fillStyle = 'rgba(255,255,255,0.6)'; x.font = `600 32px ${F}`;
-  x.fillText(t('cardSplit'), PAD + 16, y + 64);
-  const top = Math.max(1, ...rows.map(([id]) => shares[id] || 0));
-  rows.forEach(([id], n) => {
-    const ry = y + 122 + n * 80;
-    x.fillStyle = '#ffffff'; x.font = `500 36px ${F}`;
-    x.fillText(STREAMS[id].name, PAD + 16, ry);
-    x.textAlign = 'right'; x.font = `700 36px ${F}`;
-    x.fillText(`${shares[id] || 0}%`, W - PAD - 16, ry);
-    x.textAlign = 'left';
-    const tw = W - PAD * 2 - 32;
-    x.fillStyle = 'rgba(255,255,255,0.12)'; rr(x, PAD + 16, ry + 20, tw, 14, 7); x.fill();
-    x.fillStyle = STREAM_COLORS[id]; rr(x, PAD + 16, ry + 20, Math.max(14, tw * ((shares[id] || 0) / top)), 14, 7); x.fill();
+  // Framed stream icon and five-flow watermark.
+  const icon = await loadImage(STREAM_ICONS[primary.id]);
+  const frameX = 574;
+  const frameY = stampY + 20;
+  x.fillStyle = PAPER; x.fillRect(frameX, frameY, 178, 178);
+  x.strokeStyle = INK; x.lineWidth = 4; x.strokeRect(frameX, frameY, 178, 178);
+  if (icon) x.drawImage(icon, frameX + 27, frameY + 27, 124, 124);
+  const flowIds = ['pcm', 'pcb', 'commerce', 'arts', 'vocational'];
+  const flowY = flowIds.map((_, n) => stampY + 22 + n * 48);
+  x.strokeStyle = INK; x.lineWidth = 4; x.fillStyle = INK;
+  x.beginPath(); x.arc(820, stampY + 118, 7, 0, Math.PI * 2); x.fill();
+  flowIds.forEach((id, n) => {
+    x.strokeStyle = STREAM_COLORS[id]; x.lineWidth = 5; x.lineCap = 'round';
+    x.beginPath();
+    x.moveTo(828, stampY + 118);
+    x.bezierCurveTo(888, stampY + 118, 914, flowY[n], 986, flowY[n]);
+    x.stroke();
+    x.fillStyle = STREAM_COLORS[id];
+    x.beginPath(); x.arc(992, flowY[n], 6, 0, Math.PI * 2); x.fill();
   });
 
-  // Footer call to action.
-  let ctaSize = 48;
-  x.font = `700 ${ctaSize}px ${F}`;
-  while (x.measureText(t('cardCta')).width > W - PAD * 2 && ctaSize > 30) { ctaSize -= 2; x.font = `700 ${ctaSize}px ${F}`; }
-  x.fillStyle = '#ffffff';
-  x.fillText(t('cardCta'), PAD, ctaY);
-  x.fillStyle = '#8fdd6c'; x.font = `600 40px ${F}`;
-  x.fillText(location.host || 'streamsphere', PAD, ctaY + 56);
+  // Split panel.
+  const panelX = PAD;
+  const panelW = W - PAD * 2;
+  const panelH = 486;
+  x.fillStyle = INK; rr(x, panelX, panelY, panelW, panelH, 8); x.fill();
+  const inset = 34;
+  x.fillStyle = LIME; x.font = `700 25px ${UI}`;
+  x.fillText(t('cardSplit'), panelX + inset, panelY + 58);
+  x.fillStyle = 'rgba(244, 239, 227, 0.22)'; x.fillRect(panelX + inset, panelY + 82, panelW - inset * 2, 2);
+
+  const rows = sorted.slice(0, 5);
+  const topShare = Math.max(1, ...rows.map(([id]) => shares[id] || 0));
+  const barX = panelX + inset;
+  const barW = panelW - inset * 2;
+  rows.forEach(([id], n) => {
+    const ry = panelY + 136 + n * 72;
+    x.fillStyle = PAPER; x.textAlign = 'left'; x.font = `600 31px ${UI}`;
+    x.fillText(STREAMS[id].name, barX, ry);
+    x.textAlign = 'right'; x.font = `700 31px ${UI}`;
+    x.fillText(`${shares[id] || 0}%`, panelX + panelW - inset, ry);
+    x.textAlign = 'left';
+    const barY = ry + 16;
+    x.fillStyle = 'rgba(244, 239, 227, 0.16)'; x.fillRect(barX, barY, barW, 9);
+    x.fillStyle = STREAM_COLORS[id]; x.fillRect(barX, barY, Math.max(10, barW * ((shares[id] || 0) / topShare)), 9);
+  });
+
+  // Call to action.
+  x.fillStyle = 'rgba(18, 39, 30, 0.25)'; x.fillRect(PAD, 1718, W - PAD * 2, 2);
+  let ctaSize = 44;
+  let cta = t('cardCta');
+  do {
+    x.font = `700 ${ctaSize}px ${UI}`;
+    if (x.measureText(cta).width <= W - PAD * 2) break;
+    ctaSize -= 2;
+  } while (ctaSize > 30);
+  x.fillStyle = INK;
+  x.fillText(cta, PAD, 1782);
+  const cw = x.measureText(cta).width;
+  x.fillStyle = LIME; x.fillRect(PAD, 1794, cw, 10);
+  x.fillStyle = MUTED; x.font = `600 29px ${UI}`;
+  x.fillText(location.host || 'fitmystream', PAD, 1846);
 
   return new Promise((resolve) => c.toBlob(resolve, 'image/png'));
 }
@@ -1411,7 +2245,7 @@ let shareCard = null;
 let shareCardKey = '';
 function prepareShareCard() {
   if (!state.recommendations) return null;
-  const key = `${encodeResult()}|${state.shared ? 1 : 0}|${LANG}`;
+  const key = `${shareUrl()}|${state.shared ? 1 : 0}|${LANG}`;
   if (!shareCard || shareCardKey !== key) {
     shareCardKey = key;
     shareCard = drawShareCard();

@@ -3,24 +3,79 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta name="theme-color" content="#f6f8f5" />
+  <meta name="theme-color" content="#F8F7F3" />
+  <meta name="color-scheme" content="light" />
+  <meta name="format-detection" content="telephone=no" />
+  <meta name="fms-site-url" content="" />
+  <meta name="fms-students-api" content="http://127.0.0.1:3000/api/students" />
+  <meta name="application-name" content="FitMyStream" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="FitMyStream" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-  <title>FitMyStream – Find Your Stream &amp; Career Path</title>
-  <meta name="description" content="Free stream and career guidance for students after Class 10 and 12. Pick your interests, strengths and personality and see which stream and careers fit you." />
-  <link rel="icon" href="images/streamsphere/icon-pcm.svg" type="image/svg+xml" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Malayalam:wdth,wght@75..125,400..700&family=Inter:wght@400;500;600;700&display=swap" />
-  <link rel="stylesheet" href="assets/streamsphere.css?v=7" />
+  <title>FitMyStream | Free Stream &amp; Career Finder After 10th &amp; 12th</title>
+  <meta name="description" content="Free stream and career guidance after Class 10 and 12. Match your interests, strengths and personality to streams and 50+ careers in English or Malayalam." />
+  <meta name="robots" content="index, follow, max-image-preview:large" />
+  <meta name="geo.region" content="IN" />
+  <meta name="geo.country" content="IN" />
+  <link rel="canonical" href="./" />
+  <link rel="alternate" hreflang="en-IN" href="./?lang=en" />
+  <link rel="alternate" hreflang="ml-IN" href="./?lang=ml" />
+  <link rel="alternate" hreflang="x-default" href="./" />
+  <link rel="icon" href="favicon.ico" sizes="any" />
+  <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+  <link rel="manifest" href="site.webmanifest" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="FitMyStream" />
+  <meta property="og:title" content="FitMyStream | Free Stream &amp; Career Finder After 10th &amp; 12th" />
+  <meta property="og:description" content="Free stream and career guidance after Class 10 and 12. Match your interests, strengths and personality to streams and 50+ careers in English or Malayalam." />
+  <meta property="og:url" content="./" />
+  <meta property="og:image" content="images/streamsphere/fitmystream-og.png" />
+  <meta property="og:image:type" content="image/png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="FitMyStream – Find the stream that fits you. Free career guidance after Class 10 and 12." />
+  <meta property="og:locale" content="en_IN" />
+  <meta property="og:locale:alternate" content="ml_IN" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="FitMyStream | Free Stream &amp; Career Finder After 10th &amp; 12th" />
+  <meta name="twitter:description" content="Free stream and career guidance after Class 10 and 12. Match your interests, strengths and personality to streams and 50+ careers in English or Malayalam." />
+  <meta name="twitter:image" content="images/streamsphere/fitmystream-og.png" />
+  <meta name="twitter:image:alt" content="FitMyStream – Find the stream that fits you. Free career guidance after Class 10 and 12." />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "FitMyStream",
+    "applicationCategory": "EducationalApplication",
+    "operatingSystem": "Any",
+    "browserRequirements": "Requires JavaScript",
+    "description": "Free stream and career guidance after Class 10 and 12. Match your interests, strengths and personality to streams and 50+ careers in English or Malayalam.",
+    "inLanguage": ["en-IN", "ml-IN"],
+    "isAccessibleForFree": true,
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "INR" },
+    "areaServed": { "@type": "Country", "name": "India" },
+    "featureList": [
+      "Interest, strengths and personality based stream matching",
+      "Guidance for students after Class 10 and 12",
+      "Exploration of 50+ careers",
+      "Free result sharing without names or phone numbers",
+      "English and Malayalam"
+    ]
+  }
+  </script>
+  <link rel="preload" href="assets/fonts/fraunces-latin.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="assets/fonts/instrument-sans-latin.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="assets/streamsphere.css?v=14" />
 </head>
 <body>
   <div class="ss-root" data-step="welcome">
     <header class="claps-tool-header">
       <div class="claps-tool-header-inner">
         <a class="ss-brand" href="./" aria-label="FitMyStream home">
-          <span class="ss-brand-mark" aria-hidden="true"><span></span></span>
-          <span class="ss-brand-name">FitMyStream</span>
+          <img class="ss-brand-mark" src="images/streamsphere/fitmystream-mark.svg" width="32" height="32" alt="" />
+          <span class="ss-brand-name">FitMy<span>Stream</span></span>
         </a>
         <nav class="ss-header-links" aria-label="Page sections">
           <a href="#ssg-how" data-i18n-href="#ssg-how" data-i18n="navHow">How it works</a>
@@ -36,6 +91,9 @@
           <span data-lang-code>EN</span>
         </button>
         <button type="button" class="ss-btn ss-btn-primary ss-btn-sm ss-header-cta" data-start data-i18n="start">Start</button>
+        <button type="button" class="ss-menu-btn" aria-label="Open menu" aria-haspopup="dialog" aria-controls="menu-sheet" aria-expanded="false" data-i18n-aria="menuOpen">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        </button>
       </div>
       <div class="claps-progress-track" aria-hidden="true"><div class="claps-progress-bar" id="progress-bar" style="width:0%"></div></div>
     </header>
@@ -160,10 +218,32 @@
       </section>
     </main>
   </div>
+  <div id="menu-sheet" class="ss-menu-sheet" role="dialog" aria-modal="true" aria-labelledby="menu-sheet-title" hidden>
+    <div class="ss-menu-backdrop" data-menu-close></div>
+    <div class="ss-menu-panel">
+      <div class="ss-menu-grabber" aria-hidden="true"></div>
+      <div class="ss-menu-head">
+        <h2 id="menu-sheet-title" class="ss-menu-title" data-i18n="menuTitle">Menu</h2>
+        <button type="button" class="ss-menu-close" data-menu-close aria-label="Close menu" data-i18n-aria="menuClose">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </div>
+      <nav class="ss-menu-links" aria-label="Page sections">
+        <a href="#ssg-how" data-i18n-href="#ssg-how" data-i18n="navHow">How it works</a>
+        <a href="#ssg-streams" data-i18n-href="#ssg-streams" data-i18n="navStreams">Streams</a>
+        <a href="#ssg-faq" data-i18n-href="#ssg-faq" data-i18n="navFaq">FAQs</a>
+      </nav>
+      <button type="button" class="ss-menu-language" data-menu-language aria-haspopup="dialog" aria-controls="lang-sheet">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3z"/></svg>
+        <span data-i18n="langButton">Language</span>
+        <span data-lang-code>EN</span>
+      </button>
+    </div>
+  </div>
   <div id="lang-sheet" class="ss-lang-sheet" role="dialog" aria-modal="true" aria-labelledby="lang-sheet-title" hidden>
     <div class="ss-lang-backdrop" data-lang-close></div>
     <div class="ss-lang-panel">
-      <span class="ss-brand-mark ss-lang-mark" aria-hidden="true"><span></span></span>
+      <img class="ss-brand-mark ss-lang-mark" src="images/streamsphere/fitmystream-mark.svg" width="56" height="56" alt="" />
       <h2 id="lang-sheet-title" class="ss-lang-title">Choose your language<span lang="ml">ഭാഷ തിരഞ്ഞെടുക്കൂ</span></h2>
       <div class="ss-lang-options">
         <button type="button" class="ss-lang-option" data-lang-choice="en" lang="en">
@@ -177,11 +257,11 @@
           <span class="ss-radio" aria-hidden="true"></span>
         </button>
       </div>
-      <p class="ss-lang-note">You can change this anytime from the top bar · മുകളിലെ ബാറിൽ നിന്ന് എപ്പോൾ വേണമെങ്കിലും മാറ്റാം</p>
+      <p class="ss-lang-note">You can change this anytime later · പിന്നീട് എപ്പോൾ വേണമെങ്കിലും മാറ്റാം</p>
     </div>
   </div>
   <script src="assets/streamsphere-data.js?v=7"></script>
-  <script src="assets/streamsphere-i18n.js?v=7"></script>
-  <script src="assets/streamsphere.js?v=7"></script>
+  <script src="assets/streamsphere-i18n.js?v=14"></script>
+  <script src="assets/streamsphere.js?v=14"></script>
 </body>
 </html>

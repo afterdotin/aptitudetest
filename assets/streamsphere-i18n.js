@@ -10,16 +10,19 @@ let LANG = 'en';
 
 const UI_TEXT = {
   en: {
-    pageTitle: 'FitMyStream – Find Your Stream & Career Path',
-    pageDesc: 'Free stream and career guidance for students after Class 10 and 12. Pick your interests, strengths and personality and see which stream and careers fit you.',
+    pageTitle: 'FitMyStream | Free Stream & Career Finder After 10th & 12th',
+    pageDesc: 'Free stream and career guidance after Class 10 and 12. Match your interests, strengths and personality to streams and 50+ careers in English or Malayalam.',
     langCode: 'EN',
     langButton: 'Language',
+    menuOpen: 'Open menu',
+    menuClose: 'Close menu',
+    menuTitle: 'Menu',
     start: 'Start',
     navHow: 'How it works',
     navStreams: 'Streams',
     navFaq: 'FAQs',
 
-    stepNames: { welcome: 'Welcome', grade: 'Your stage', interests: 'Interests', skills: 'Strengths', personality: 'About you', results: 'Your match', careers: 'Careers', guidance: 'Next steps' },
+    stepNames: { welcome: 'Welcome', student: 'Student', grade: 'Your stage', interests: 'Interests', skills: 'Strengths', personality: 'About you', results: 'Your match', careers: 'Careers', guidance: 'Next steps' },
     stepOf: (a, b) => `${a} of ${b}`,
     step: (n) => `Step ${n}`,
     back: 'Back',
@@ -30,16 +33,49 @@ const UI_TEXT = {
 
     // Welcome
     pill: 'Free · No sign-up · About 10 minutes',
-    heroTitle: '<span class="ss-line" style="--l:0">Find the stream</span> <span class="ss-line" style="--l:1">that <span class="ss-highlight">fits you.</span></span>',
+    heroTitle: '<span class="ss-line">Your future</span> <span class="ss-line">starts with the</span> <span class="ss-line">right stream.</span>',
     heroSub: 'Not sure what to choose after 10th or 12th? Tell us what you enjoy and see which streams, degrees and 50+ careers match you — without pressure or comparison.',
-    startExploring: 'Start exploring',
+    startExploring: 'Start the test',
     howItWorks: 'How it works',
+    badgeCareersValue: '50+',
+    badgeCareersLabel: 'Career paths',
+    badgeTimeValue: '10 min',
+    badgeTimeLabel: 'Free test',
+    badgeStreamsValue: '5',
+    badgeStreamsLabel: 'Stream matches',
     factCareers: 'Careers',
     factStreams: 'Stream tracks',
     factSteps: 'Short steps',
     heroAlt: 'Students exploring career paths with FitMyStream',
     floatTitle: 'Interest-based matching',
     floatSub: 'For students in Class 8 to 12 and their parents',
+
+    // Student profile
+    studentTitle: 'First, find your profile',
+    studentIntro: 'Enter your mobile number. If you’ve started before, we’ll pull up your saved answers and progress.',
+    studentPhone: 'Mobile number',
+    studentPhonePlaceholder: '98765 43210',
+    studentPhoneError: 'Enter a valid 10-digit Indian mobile number.',
+    studentFind: 'Find my profile',
+    studentFinding: 'Checking your profile…',
+    studentVerifyNote: 'New here? We’ll create your profile when you start.',
+    studentNewTitle: 'No profile found yet',
+    studentNewIntro: 'Choose your current stage and create your student profile to begin.',
+    studentGrade: 'Where are you right now?',
+    studentCreate: 'Create profile &amp; continue',
+    studentCreating: 'Creating your profile…',
+    studentPhoneExists: 'That mobile number already has a profile. Try again.',
+    studentCheckFields: 'Please check your details.',
+    studentUnavailable: 'We couldn’t reach the student sheet. Check your connection and try again.',
+    studentSwitchVerify: 'Verify an existing profile instead',
+    studentDataNote: 'We use your mobile number only to save, update and reopen your assessment result.',
+    studentRosterTitle: 'Demo student sheet',
+    studentRosterNote: 'Pick a sample student to fill the form. Details come from the local mock store.',
+    studentRosterLoading: 'Loading demo roster…',
+    studentRosterEmpty: 'No demo students yet.',
+    studentFallbackName: 'Student',
+    studentUse: 'Use',
+    studentStatus: (status) => ({ Registered: 'Registered', 'In Progress': 'In progress', Completed: 'Completed' }[status] || status),
 
     // Grade
     gradeTitle: 'Where are you in your journey?',
@@ -48,12 +84,12 @@ const UI_TEXT = {
 
     // Interests & skills
     interestsTitle: 'What interests you?',
-    interestsDesc: (n) => `Tap everything that genuinely excites you. ${n} options across 7 areas — pick at least 3 for a better match.`,
+    interestsDesc: (n) => `Tap everything that genuinely excites you. ${n} options across 7 areas — pick at least one; choosing three or more gives a better match.`,
     skillsTitle: 'What are you good at?',
     skillsDesc: 'Pick the skills you have or are building. Be honest — not modest.',
 
     // Personality
-    questionKicker: (i, n) => `Step 5 · Question ${i} of ${n}`,
+    questionKicker: (i, n) => `Step 6 · Question ${i} of ${n}`,
     seeResults: 'See my results',
 
     // Analyzing
@@ -95,6 +131,16 @@ const UI_TEXT = {
     whatsapp: 'WhatsApp',
     saveImage: 'Save image',
     copyLink: 'Copy link',
+    sharePrivacyNote: 'This result link opens your saved match. It does not show your mobile number.',
+    resultSaving: 'Saving your result to the student sheet…',
+    resultSaved: 'Saved to your student profile. Reopen it any time with your mobile number or this result link.',
+    resultSaveFailed: 'Your result is ready, but it hasn’t been saved to the sheet yet.',
+    resultRetry: 'Retry save',
+    sharedLoading: 'Loading shared result…',
+    sharedUnavailableTitle: 'We couldn’t open this shared result',
+    sharedUnavailable: 'Check your connection and try again, or start your own assessment.',
+    sharedInvalidTitle: 'This shared link is incomplete or out of date',
+    sharedInvalid: 'Start the assessment to see a complete, current stream match.',
     answersSplit: 'How your answers split',
     chartNote: 'Weighted so no track wins just by appearing in more options. Adds up to 100%.',
     yourInterests: 'Your interests',
@@ -102,6 +148,34 @@ const UI_TEXT = {
     resultsFootnote: 'These are starting points for exploration — not final decisions. Every path can lead to success with dedication and the right guidance.',
     exploreCareers: (n) => `Explore ${n} careers`,
     chartAria: (name, pct) => `${name}: ${pct}% of your profile`,
+
+    leadStepName: 'Your details',
+    leadKicker: 'One last step',
+    leadTitle: 'Tell us about you to see your result',
+    leadIntro: 'Your details are required for admission guidance. Your stream match opens as soon as you submit.',
+    leadRequiredNote: 'Name, mobile number and consent are required. Course or career interest is optional.',
+    leadGateBack: 'Back to answers',
+    leadName: 'Student name',
+    leadNamePlaceholder: 'e.g. Anjali Nair',
+    leadPhone: 'Mobile number',
+    leadPhoneHint: '10-digit Indian mobile number. We will only use it to contact you about this request.',
+    leadPhonePlaceholder: '98765 43210',
+    leadCourse: 'Course or career you’re curious about',
+    leadOptional: 'Optional',
+    leadCoursePlaceholder: 'e.g. B.Com, nursing, hotel management',
+    leadConsent: 'I agree that AfterDot may contact me about admission and career guidance, and that my details may be stored securely for this purpose.',
+    leadPrivacy: 'How your details are used',
+    leadSubmit: 'Show my result',
+    leadSending: 'Unlocking your result…',
+    leadRetry: 'Try again',
+    leadFixErrors: 'Please check the highlighted fields and try again.',
+    leadNameError: 'Enter your name using 2 to 80 characters.',
+    leadPhoneError: 'Enter a valid 10-digit Indian mobile number.',
+    leadCourseError: 'Keep this under 160 characters and avoid line breaks.',
+    leadConsentError: 'Please agree before continuing to your result.',
+    leadUnavailable: 'We couldn’t save your details, so your result is still locked. Please try again.',
+    leadInvalid: 'We couldn’t accept those details. Check them and try again.',
+    leadRateLimited: 'Too many attempts. Please wait a few minutes and try again.',
 
     // Careers
     careersTitle: 'Explore career paths',
@@ -187,15 +261,18 @@ const UI_TEXT = {
 
   ml: {
     pageTitle: 'FitMyStream – നിങ്ങൾക്ക് ചേരുന്ന സ്ട്രീമും കരിയറും കണ്ടെത്താം',
-    pageDesc: 'പത്താം ക്ലാസിനും പ്ലസ് ടുവിനും ശേഷം സ്ട്രീമും കരിയറും തിരഞ്ഞെടുക്കാൻ സൗജന്യ മാർഗ്ഗനിർദ്ദേശം. നിങ്ങളുടെ ഇഷ്ടങ്ങളും കഴിവുകളും സ്വഭാവവും പറയൂ, ചേരുന്ന സ്ട്രീമും കരിയറുകളും കാണൂ.',
+    pageDesc: 'പത്താം ക്ലാസിനും പ്ലസ് ടുവിനും ശേഷം സ്ട്രീമും കരിയറും തിരഞ്ഞെടുക്കാൻ സൗജന്യ മാർഗ്ഗനിർദ്ദേശം. ഇഷ്ടങ്ങൾ, കഴിവുകൾ, സ്വഭാവം എന്നിവ പങ്കിട്ട് ചേരുന്ന സ്ട്രീമും 50+ കരിയറുകളും കണ്ടെത്തൂ.',
     langCode: 'മല',
     langButton: 'ഭാഷ',
+    menuOpen: 'മെനു തുറക്കുക',
+    menuClose: 'മെനു അടയ്ക്കുക',
+    menuTitle: 'മെനു',
     start: 'തുടങ്ങാം',
     navHow: 'എങ്ങനെ',
     navStreams: 'സ്ട്രീമുകൾ',
     navFaq: 'സംശയങ്ങൾ',
 
-    stepNames: { welcome: 'സ്വാഗതം', grade: 'നിങ്ങളുടെ ഘട്ടം', interests: 'ഇഷ്ടങ്ങൾ', skills: 'കഴിവുകൾ', personality: 'നിങ്ങളെക്കുറിച്ച്', results: 'ഫലം', careers: 'കരിയറുകൾ', guidance: 'അടുത്ത പടികൾ' },
+    stepNames: { welcome: 'സ്വാഗതം', student: 'വിദ്യാർത്ഥി', grade: 'നിങ്ങളുടെ ഘട്ടം', interests: 'ഇഷ്ടങ്ങൾ', skills: 'കഴിവുകൾ', personality: 'നിങ്ങളെക്കുറിച്ച്', results: 'ഫലം', careers: 'കരിയറുകൾ', guidance: 'അടുത്ത പടികൾ' },
     stepOf: (a, b) => `${a} / ${b}`,
     step: (n) => `ഘട്ടം ${n}`,
     back: 'പിന്നോട്ട്',
@@ -205,10 +282,16 @@ const UI_TEXT = {
     selected: (n) => `<strong>${n}</strong> തിരഞ്ഞെടുത്തു`,
 
     pill: 'സൗജന്യം · സൈൻ-അപ്പ് വേണ്ട · ഏകദേശം 10 മിനിറ്റ്',
-    heroTitle: '<span class="ss-line" style="--l:0">നിങ്ങൾക്ക് <span class="ss-highlight">ചേരുന്ന</span></span> <span class="ss-line" style="--l:1">സ്ട്രീം കണ്ടെത്താം.</span>',
+    heroTitle: '<span class="ss-line">നിങ്ങളുടെ ഭാവി</span> <span class="ss-line">ശരിയായ സ്ട്രീം</span> <span class="ss-line">ഇവിടെ തുടങ്ങുന്നു.</span>',
     heroSub: 'പത്താം ക്ലാസിനോ പ്ലസ് ടുവിനോ ശേഷം എന്ത് തിരഞ്ഞെടുക്കണമെന്ന് സംശയമുണ്ടോ? നിങ്ങൾക്ക് ഇഷ്ടമുള്ളത് പറയൂ — ഏതൊക്കെ സ്ട്രീമുകളും ഡിഗ്രികളും 50-ലധികം കരിയറുകളും നിങ്ങൾക്ക് ചേരുമെന്ന് കാണാം. സമ്മർദ്ദമോ താരതമ്യമോ ഇല്ലാതെ.',
-    startExploring: 'തുടങ്ങാം',
+    startExploring: 'ടെസ്റ്റ് തുടങ്ങാം',
     howItWorks: 'എങ്ങനെ പ്രവർത്തിക്കുന്നു',
+    badgeCareersValue: '50+',
+    badgeCareersLabel: 'കരിയർ വഴികൾ',
+    badgeTimeValue: '10 മിനിറ്റ്',
+    badgeTimeLabel: 'സൗജന്യ ടെസ്റ്റ്',
+    badgeStreamsValue: '5',
+    badgeStreamsLabel: 'സ്ട്രീം മാച്ചുകൾ',
     factCareers: 'കരിയറുകൾ',
     factStreams: 'സ്ട്രീമുകൾ',
     factSteps: 'ചെറിയ ഘട്ടങ്ങൾ',
@@ -216,16 +299,42 @@ const UI_TEXT = {
     floatTitle: 'ഇഷ്ടങ്ങൾ അടിസ്ഥാനമാക്കിയുള്ള മാച്ചിംഗ്',
     floatSub: '8 മുതൽ 12 വരെ ക്ലാസുകളിലെ വിദ്യാർത്ഥികൾക്കും മാതാപിതാക്കൾക്കും',
 
+    studentTitle: 'ആദ്യം, നിങ്ങളുടെ പ്രൊഫൈൽ കണ്ടെത്താം',
+    studentIntro: 'നിങ്ങളുടെ മൊബൈൽ നമ്പർ നൽകുക. മുമ്പ് തുടങ്ങിയിട്ടുണ്ടെങ്കിൽ, സേവ് ചെയ്ത ഉത്തരങ്ങളും പുരോഗതിയും ഞങ്ങൾ കണ്ടെത്തും.',
+    studentPhone: 'മൊബൈൽ നമ്പർ',
+    studentPhonePlaceholder: '98765 43210',
+    studentPhoneError: 'ശരിയായ 10 അക്ക ഇന്ത്യൻ മൊബൈൽ നമ്പർ നൽകുക.',
+    studentFind: 'എന്റെ പ്രൊഫൈൽ കണ്ടെത്തൂ',
+    studentFinding: 'പ്രൊഫൈൽ പരിശോധിക്കുന്നു…',
+    studentVerifyNote: 'പുതിയ ആളാണോ? തുടങ്ങുമ്പോൾ ഞങ്ങൾ നിങ്ങളുടെ പ്രൊഫൈൽ ഉണ്ടാക്കും.',
+    studentNewTitle: 'പ്രൊഫൈൽ ഇതുവരെ ഇല്ല',
+    studentNewIntro: 'നിങ്ങളുടെ ഇപ്പോഴത്തെ ഘട്ടം തിരഞ്ഞെടുത്ത് തുടങ്ങാൻ വിദ്യാർത്ഥി പ്രൊഫൈൽ ഉണ്ടാക്കുക.',
+    studentGrade: 'നിങ്ങൾ ഇപ്പോൾ ഏത് ഘട്ടത്തിലാണ്?',
+    studentCreate: 'പ്രൊഫൈൽ ഉണ്ടാക്കി തുടരൂ',
+    studentCreating: 'പ്രൊഫൈൽ ഉണ്ടാക്കുന്നു…',
+    studentPhoneExists: 'ഈ മൊബൈൽ നമ്പറിന് ഇതിനകം പ്രൊഫൈൽ ഉണ്ട്. വീണ്ടും ശ്രമിക്കുക.',
+    studentCheckFields: 'വിവരങ്ങൾ പരിശോധിക്കുക.',
+    studentUnavailable: 'വിദ്യാർത്ഥി ഷീറ്റിൽ എത്താനായില്ല. കണക്ഷൻ പരിശോധിച്ച് വീണ്ടും ശ്രമിക്കുക.',
+    studentSwitchVerify: 'നിലവിലുള്ള പ്രൊഫൈൽ പരിശോധിക്കുക',
+    studentDataNote: 'നിങ്ങളുടെ മൊബൈൽ നമ്പർ പരീക്ഷണ ഫലം സേവ് ചെയ്യാനും പുതുക്കാനും വീണ്ടും തുറക്കാനും മാത്രമാണ് ഉപയോഗിക്കുന്നത്.',
+    studentRosterTitle: 'ഡെമോ വിദ്യാർത്ഥി ഷീറ്റ്',
+    studentRosterNote: 'ഫോം പൂരിപ്പിക്കാൻ ഒരു മാതൃകാ വിദ്യാർത്ഥിയെ തിരഞ്ഞെടുക്കുക. വിവരങ്ങൾ ലോക്കൽ മോക്ക് സ്റ്റോറിൽ നിന്നാണ്.',
+    studentRosterLoading: 'ഡെമോ പട്ടിക ലോഡ് ചെയ്യുന്നു…',
+    studentRosterEmpty: 'ഡെമോ വിദ്യാർത്ഥികൾ ഇല്ല.',
+    studentFallbackName: 'വിദ്യാർത്ഥി',
+    studentUse: 'ഉപയോഗിക്കുക',
+    studentStatus: (status) => ({ Registered: 'രജിസ്റ്റർ ചെയ്തു', 'In Progress': 'പുരോഗതിയിൽ', Completed: 'പൂർത്തിയായി' }[status] || status),
+
     gradeTitle: 'നിങ്ങൾ ഇപ്പോൾ ഏത് ഘട്ടത്തിലാണ്?',
     gradeDesc: 'നിങ്ങളുടെ ഘട്ടത്തിനനുസരിച്ച് നിർദ്ദേശങ്ങൾ നൽകാൻ ഇത് സഹായിക്കും.',
     gradeAria: 'നിങ്ങളുടെ ഘട്ടം',
 
     interestsTitle: 'നിങ്ങൾക്ക് എന്തിലാണ് താൽപ്പര്യം?',
-    interestsDesc: (n) => `ശരിക്കും ആവേശം തോന്നുന്നവയെല്ലാം തിരഞ്ഞെടുക്കൂ. 7 മേഖലകളിലായി ${n} ഓപ്ഷനുകൾ — നല്ല ഫലത്തിന് കുറഞ്ഞത് 3 എണ്ണം തിരഞ്ഞെടുക്കുക.`,
+    interestsDesc: (n) => `ശരിക്കും ആവേശം തോന്നുന്നവയെല്ലാം തിരഞ്ഞെടുക്കൂ. 7 മേഖലകളിലായി ${n} ഓപ്ഷനുകൾ — കുറഞ്ഞത് ഒരെണ്ണം തിരഞ്ഞെടുക്കുക; മൂന്നോ അതിലധികമോ നൽകിയാൽ കൂടുതൽ നല്ല ഫലം ലഭിക്കും.`,
     skillsTitle: 'നിങ്ങൾ എന്തിലാണ് മിടുക്കർ?',
     skillsDesc: 'നിങ്ങൾക്കുള്ളതോ വളർത്തിയെടുക്കുന്നതോ ആയ കഴിവുകൾ തിരഞ്ഞെടുക്കൂ. സത്യസന്ധമായി — വിനയം വേണ്ട.',
 
-    questionKicker: (i, n) => `ഘട്ടം 5 · ചോദ്യം ${i} / ${n}`,
+    questionKicker: (i, n) => `ഘട്ടം 6 · ചോദ്യം ${i} / ${n}`,
     seeResults: 'ഫലം കാണാം',
 
     matching: 'നിങ്ങൾക്ക് ചേരുന്ന സ്ട്രീമുകൾ കണ്ടെത്തുന്നു…',
@@ -265,6 +374,16 @@ const UI_TEXT = {
     whatsapp: 'WhatsApp',
     saveImage: 'ചിത്രം സേവ് ചെയ്യൂ',
     copyLink: 'ലിങ്ക് കോപ്പി',
+    sharePrivacyNote: 'ഈ ഫല ലിങ്ക് സേവ് ചെയ്ത മാച്ച് കാണിക്കുന്നു. നിങ്ങളുടെ മൊബൈൽ നമ്പർ ഇതിൽ കാണില്ല.',
+    resultSaving: 'നിങ്ങളുടെ ഫലം വിദ്യാർത്ഥി ഷീറ്റിൽ സേവ് ചെയ്യുന്നു…',
+    resultSaved: 'നിങ്ങളുടെ പ്രൊഫൈലിൽ സേവ് ചെയ്തു. മൊബൈൽ നമ്പർ നൽകിയോ ഈ ലിങ്ക് ഉപയോഗിച്ചോ എപ്പോൾ വേണമെങ്കിലും വീണ്ടും തുറക്കാം.',
+    resultSaveFailed: 'ഫലം തയ്യാറാണ്, പക്ഷേ ഇതുവരെ ഷീറ്റിൽ സേവ് ചെയ്തിട്ടില്ല.',
+    resultRetry: 'വീണ്ടും സേവ് ചെയ്യൂ',
+    sharedLoading: 'പങ്കുവെച്ച ഫലം ലോഡ് ചെയ്യുന്നു…',
+    sharedUnavailableTitle: 'ഈ പങ്കുവെച്ച ഫലം തുറക്കാനായില്ല',
+    sharedUnavailable: 'കണക്ഷൻ പരിശോധിച്ച് വീണ്ടും ശ്രമിക്കുക, അല്ലെങ്കിൽ സ്വന്തം പരീക്ഷണം തുടങ്ങുക.',
+    sharedInvalidTitle: 'ഈ പങ്കുവെച്ച ലിങ്ക് അസമ്പൂർണ്ണമാണ് അല്ലെങ്കിൽ കാലഹരണപ്പെട്ടതാണ്',
+    sharedInvalid: 'പൂർണ്ണവും പുതിയതുമായ സ്ട്രീം ഫലം കാണാൻ പരീക്ഷണം ആരംഭിക്കുക.',
     answersSplit: 'നിങ്ങളുടെ ഉത്തരങ്ങൾ എങ്ങനെ വിഭജിക്കുന്നു',
     chartNote: 'കൂടുതൽ ഓപ്ഷനുകളിൽ വരുന്നതുകൊണ്ട് മാത്രം ഒരു സ്ട്രീം മുന്നിലെത്താതിരിക്കാൻ ക്രമീകരിച്ചിരിക്കുന്നു. ആകെ 100%.',
     yourInterests: 'നിങ്ങളുടെ ഇഷ്ടങ്ങൾ',
@@ -272,6 +391,34 @@ const UI_TEXT = {
     resultsFootnote: 'ഇവ അന്വേഷണത്തിനുള്ള തുടക്കങ്ങളാണ് — അന്തിമ തീരുമാനങ്ങളല്ല. അർപ്പണബോധവും ശരിയായ മാർഗ്ഗനിർദ്ദേശവും ഉണ്ടെങ്കിൽ ഏത് വഴിയും വിജയത്തിലെത്തിക്കും.',
     exploreCareers: (n) => `${n} കരിയറുകൾ കാണാം`,
     chartAria: (name, pct) => `${name}: നിങ്ങളുടെ പ്രൊഫൈലിന്റെ ${pct}%`,
+
+    leadStepName: 'നിങ്ങളുടെ വിവരങ്ങൾ',
+    leadKicker: 'അവസാന ഘട്ടം',
+    leadTitle: 'ഫലം കാണാൻ നിങ്ങളെക്കുറിച്ച് പറയൂ',
+    leadIntro: 'അഡ്മിഷൻ മാർഗ്ഗനിർദ്ദേശത്തിനായി നിങ്ങളുടെ വിവരങ്ങൾ ആവശ്യമാണ്. സമർപ്പിച്ചാൽ ഉടൻ നിങ്ങളുടെ സ്ട്രീം മാച്ച് തുറക്കും.',
+    leadRequiredNote: 'പേര്, മൊബൈൽ നമ്പർ, സമ്മതം എന്നിവ നിർബന്ധമാണ്. കോഴ്സ് അല്ലെങ്കിൽ കരിയർ താൽപ്പര്യം നിർബന്ധമല്ല.',
+    leadGateBack: 'ഉത്തരങ്ങളിലേക്ക് മടങ്ങാം',
+    leadName: 'വിദ്യാർത്ഥിയുടെ പേര്',
+    leadNamePlaceholder: 'ഉദാ. അഞ്ജലി നായർ',
+    leadPhone: 'മൊബൈൽ നമ്പർ',
+    leadPhoneHint: 'ഇന്ത്യൻ 10 അക്ക മൊബൈൽ നമ്പർ. ഈ അഭ്യർത്ഥനയെക്കുറിച്ച് ബന്ധപ്പെടാൻ മാത്രമേ ഇത് ഉപയോഗിക്കൂ.',
+    leadPhonePlaceholder: '98765 43210',
+    leadCourse: 'നിങ്ങൾക്ക് താൽപ്പര്യമുള്ള കോഴ്സ് അല്ലെങ്കിൽ കരിയർ',
+    leadOptional: 'നിർബന്ധമല്ല',
+    leadCoursePlaceholder: 'ഉദാ. B.Com, നഴ്സിംഗ്, ഹോട്ടൽ മാനേജ്മെന്റ്',
+    leadConsent: 'അഡ്മിഷൻ, കരിയർ മാർഗ്ഗനിർദ്ദേശത്തിനായി AfterDot എന്നെ ബന്ധപ്പെടാമെന്നും ഈ ആവശ്യത്തിനായി എന്റെ വിവരങ്ങൾ സുരക്ഷിതമായി സൂക്ഷിക്കാമെന്നും ഞാൻ സമ്മതിക്കുന്നു.',
+    leadPrivacy: 'നിങ്ങളുടെ വിവരങ്ങൾ എങ്ങനെ ഉപയോഗിക്കുന്നു',
+    leadSubmit: 'എന്റെ ഫലം കാണിക്കൂ',
+    leadSending: 'ഫലം തുറക്കുന്നു…',
+    leadRetry: 'വീണ്ടും ശ്രമിക്കൂ',
+    leadFixErrors: 'അടയാളപ്പെടുത്തിയ കോളങ്ങൾ പരിശോധിച്ച് വീണ്ടും ശ്രമിക്കൂ.',
+    leadNameError: '2 മുതൽ 80 വരെ അക്ഷരങ്ങളുള്ള പേര് നൽകുക.',
+    leadPhoneError: 'ശരിയായ 10 അക്ക ഇന്ത്യൻ മൊബൈൽ നമ്പർ നൽകുക.',
+    leadCourseError: '160 അക്ഷരത്തിൽ കുറവായി നൽകുക; വരിമാറ്റങ്ങൾ ഒഴിവാക്കുക.',
+    leadConsentError: 'ഫലം കാണുന്നതിന് മുമ്പ് സമ്മതം നൽകുക.',
+    leadUnavailable: 'നിങ്ങളുടെ വിവരങ്ങൾ സേവ് ചെയ്യാനായില്ല, അതിനാൽ ഫലം ഇപ്പോഴും ലഭ്യമല്ല. വീണ്ടും ശ്രമിക്കൂ.',
+    leadInvalid: 'ആ വിവരങ്ങൾ സ്വീകരിക്കാനായില്ല. പരിശോധിച്ച് വീണ്ടും ശ്രമിക്കൂ.',
+    leadRateLimited: 'വളരെയധികം ശ്രമങ്ങൾ. കുറച്ച് മിനിറ്റ് കഴിഞ്ഞ് വീണ്ടും ശ്രമിക്കൂ.',
 
     careersTitle: 'കരിയർ വഴികൾ അറിയാം',
     careersDesc: (n, hasTop) => `ചേർച്ചയനുസരിച്ച് ക്രമീകരിച്ച ${n} കരിയറുകൾ${hasTop ? ' — “മികച്ച മാച്ച്” എന്നവ നിങ്ങൾ തിരഞ്ഞെടുത്ത ഇഷ്ടങ്ങളുമായി നേരിട്ട് ബന്ധമുള്ളവയാണ്' : ''}. ശമ്പളം, പരീക്ഷകൾ, ഗുണദോഷങ്ങൾ അറിയാൻ ഏത് കരിയറിലും ടാപ്പ് ചെയ്യൂ.`,
@@ -395,6 +542,44 @@ function applyMalayalamContent() {
   });
 }
 
+function siteBaseUrl() {
+  const configured = document.querySelector('meta[name="fms-site-url"]')?.getAttribute('content')?.trim();
+  const fallback = new URL('./', location.href);
+  if (!configured) return fallback;
+  try {
+    const base = new URL(configured, location.href);
+    if (!base.pathname.endsWith('/')) base.pathname += '/';
+    base.search = '';
+    base.hash = '';
+    return base;
+  } catch (e) {
+    return fallback;
+  }
+}
+
+function setMetaContent(selector, value) {
+  document.querySelector(selector)?.setAttribute('content', value);
+}
+
+function applyDocumentMetadata() {
+  const base = siteBaseUrl();
+  const pageUrl = base.href;
+  const imageUrl = new URL('images/streamsphere/fitmystream-og.png', base).href;
+  document.querySelector('link[rel="canonical"]')?.setAttribute('href', pageUrl);
+  document.querySelectorAll('link[rel="alternate"][hreflang]').forEach((link) => {
+    const lang = (link.getAttribute('hreflang') || '').split('-')[0];
+    link.setAttribute('href', LANGS.includes(lang) ? new URL(`?lang=${lang}`, base).href : pageUrl);
+  });
+  setMetaContent('meta[property="og:url"]', pageUrl);
+  setMetaContent('meta[property="og:title"]', t('pageTitle'));
+  setMetaContent('meta[property="og:description"]', t('pageDesc'));
+  setMetaContent('meta[property="og:image"]', imageUrl);
+  setMetaContent('meta[property="og:locale"]', LANG === 'ml' ? 'ml_IN' : 'en_IN');
+  setMetaContent('meta[name="twitter:title"]', t('pageTitle'));
+  setMetaContent('meta[name="twitter:description"]', t('pageDesc'));
+  setMetaContent('meta[name="twitter:image"]', imageUrl);
+}
+
 function setLanguage(lang) {
   LANG = LANGS.includes(lang) ? lang : 'en';
   restoreEnglishContent();
@@ -407,10 +592,14 @@ function setLanguage(lang) {
   document.querySelectorAll('[data-i18n-href]').forEach((el) => {
     el.setAttribute('href', LANG === 'ml' ? `${el.dataset.i18nHref}-ml` : el.dataset.i18nHref);
   });
+  document.querySelectorAll('[data-i18n-aria]').forEach((el) => {
+    el.setAttribute('aria-label', t(el.dataset.i18nAria));
+  });
   document.querySelectorAll('[data-lang-block]').forEach((el) => { el.hidden = el.dataset.langBlock !== LANG; });
   document.querySelectorAll('[data-lang-choice]').forEach((el) => {
     el.setAttribute('aria-pressed', String(el.dataset.langChoice === LANG));
   });
+  applyDocumentMetadata();
 }
 
 function savedLanguage() {
