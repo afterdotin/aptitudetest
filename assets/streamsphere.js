@@ -552,13 +552,28 @@ function setupScrollReveal() {
     entries.forEach((e) => {
       if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
     });
-  }, { rootMargin: '0px 0px -8% 0px', threshold: 0.12 });
+  }, { rootMargin: '0px 0px -4% 0px', threshold: 0.04 });
+  const isDesktop = window.matchMedia('(min-width: 768px)').matches;
   els.forEach((el) => {
     const sibs = [...el.parentElement.children];
     el.style.setProperty('--i', Math.min(sibs.indexOf(el), 6));
     el.classList.add('ss-reveal');
-    io.observe(el);
+    const rect = el.getBoundingClientRect();
+    if (isDesktop && rect.top < window.innerHeight * 1.15) {
+      el.classList.add('in');
+    } else {
+      io.observe(el);
+    }
   });
+  if (isDesktop) {
+    // Ensure hash-linked sections reveal immediately when jumped to.
+    window.addEventListener('hashchange', () => {
+      const target = location.hash ? document.querySelector(location.hash) : null;
+      if (!target) return;
+      target.querySelectorAll('.ss-reveal').forEach((el) => el.classList.add('in'));
+      if (target.classList.contains('ss-reveal')) target.classList.add('in');
+    });
+  }
 }
 
 /* iOS-style: drag the career sheet down to dismiss it. */
@@ -630,13 +645,23 @@ function renderWelcome() {
 
 function setupStreamGuide() {
   const dialog = $('#stream-detail');
+  const closeBtn = dialog.querySelector('[data-close-guide]');
   dialog.addEventListener('click', (event) => {
     if (event.target === dialog || event.target.closest('[data-close-guide]')) dialog.close();
   });
   $$('.stream-tile').forEach((tile) => {
     tile.addEventListener('click', () => {
       const content = tile.nextElementSibling.content.cloneNode(true);
-      dialog.querySelector('article').replaceChildren(tile.querySelector('img').cloneNode(), content);
+      const cta = document.createElement('button');
+      cta.type = 'button';
+      cta.className = 'stream-detail-cta';
+      cta.innerHTML = `${LANG === 'ml' ? 'ടെസ്റ്റ് തുടങ്ങാം' : 'Start free test'} ${icon('arrow', 18)}`;
+      cta.addEventListener('click', () => {
+        dialog.close();
+        $('[data-start]')?.click();
+      });
+      if (closeBtn) closeBtn.setAttribute('aria-label', LANG === 'ml' ? 'അടയ്ക്കുക' : 'Close');
+      dialog.querySelector('article').replaceChildren(tile.querySelector('img').cloneNode(), content, cta);
       dialog.querySelector('h3').id = 'stream-heading';
       dialog.showModal();
       dialog.scrollTop = 0;
