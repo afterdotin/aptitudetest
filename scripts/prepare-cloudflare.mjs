@@ -1,4 +1,4 @@
-import { cp, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -30,39 +30,31 @@ function replaceMeta(html, name, value) {
   return html.replace(pattern, `<meta name="${name}" content="${escapeAttr(value)}" />`);
 }
 
-const siteUrl = normalizeUrl(process.env.FMS_SITE_URL ?? '', 'FMS_SITE_URL');
-if (!siteUrl.pathname.endsWith('/')) siteUrl.pathname = `${siteUrl.pathname}/`;
-const apiUrl = normalizeUrl(process.env.FMS_STUDENTS_API ?? '', 'FMS_STUDENTS_API');
+// Empty site metadata lets the app derive its URL from the browser location.
+const siteUrl = process.env.FMS_SITE_URL?.trim()
+  ? normalizeUrl(process.env.FMS_SITE_URL, 'FMS_SITE_URL')
+  : null;
+if (siteUrl && !siteUrl.pathname.endsWith('/')) siteUrl.pathname += '/';
+const apiBase = process.env.FMS_STUDENTS_API?.trim()
+  ? normalizeUrl(process.env.FMS_STUDENTS_API, 'FMS_STUDENTS_API').href.replace(/\/+$/, '')
+  : '/api/students';
 const noindex = process.env.FMS_NOINDEX === '1';
 
-const skipTopLevel = new Set([
-  '.DS_Store',
-  '.cf-dist',
-  '.dev.vars',
-  '.env',
-  '.env.local',
-  '.git',
-  '.gitignore',
-  '.wrangler',
-  'node_modules',
-  'package.json',
-  'README.md',
-  'scripts',
-  'wrangler.jsonc',
-]);
+const publicFiles = [
+  'index.html', 'assets', 'images', 'site.webmanifest',
+  'apple-touch-icon.png', 'favicon.ico', 'favicon.svg',
+];
 
 await rm(outDir, { recursive: true, force: true });
 await mkdir(outDir, { recursive: true });
-const entries = await readdir(root, { withFileTypes: true });
-for (const entry of entries) {
-  if (skipTopLevel.has(entry.name)) continue;
-  await cp(path.join(root, entry.name), path.join(outDir, entry.name), { recursive: true });
+for (const file of publicFiles) {
+  await cp(path.join(root, file), path.join(outDir, file), { recursive: true });
 }
 
 const indexPath = path.join(outDir, 'index.html');
 let html = await readFile(indexPath, 'utf8');
-html = replaceMeta(html, 'fms-site-url', siteUrl.href);
-html = replaceMeta(html, 'fms-students-api', apiUrl.href.replace(/\/+$/, ''));
+html = replaceMeta(html, 'fms-site-url', siteUrl?.href ?? '');
+html = replaceMeta(html, 'fms-students-api', apiBase);
 await writeFile(indexPath, html);
 
 const headerLines = [
@@ -76,5 +68,5 @@ if (noindex) headerLines.push('  X-Robots-Tag: noindex, nofollow');
 await writeFile(path.join(outDir, '_headers'), `${headerLines.join('\n')}\n`);
 
 console.log(
-  `Prepared Cloudflare static assets: ${path.relative(root, outDir)}/ -> ${siteUrl.href} (API ${apiUrl.href}, noindex=${noindex})`,
+  `Prepared Cloudflare static assets: ${path.relative(root, outDir)}/ -> ${siteUrl?.origin ?? 'current origin'} (API ${apiBase}, noindex=${noindex})`,
 );

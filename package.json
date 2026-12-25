@@ -1,0 +1,11 @@
+{
+  "name": "fitmystream",
+  "private": true,
+  "scripts": {
+    "build": "node scripts/prepare-cloudflare.mjs",
+    "test": "node scripts/test-plus-two.mjs"
+  },
+  "devDependencies": {
+    "wrangler": "4.177.0"
+  }
+}
