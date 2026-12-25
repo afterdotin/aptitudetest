@@ -176,7 +176,7 @@ a {
   min-height: 100dvh;
 }
 
-.claps-tool-header {
+.fms-tool-header {
   position: sticky;
   top: 0;
   z-index: 40;
@@ -187,7 +187,7 @@ a {
   border-bottom: 1.5px solid var(--ink);
 }
 
-.claps-tool-header-inner {
+.fms-tool-header-inner {
   height: var(--header-h);
   max-width: 1160px;
   margin: 0 auto;
@@ -229,7 +229,7 @@ a {
   background: linear-gradient(transparent 52%, var(--lime) 52%, var(--lime) 94%, transparent 94%);
 }
 
-.claps-progress-meta {
+.fms-progress-meta {
   display: flex;
   align-items: baseline;
   gap: 8px;
@@ -254,20 +254,20 @@ a {
   white-space: nowrap;
 }
 
-.claps-progress-track {
+.fms-progress-track {
   height: 3px;
   margin-top: -1px;
   background: transparent;
 }
 
-.claps-progress-bar {
+.fms-progress-bar {
   height: 100%;
   background: var(--ink);
   box-shadow: inset -6px 0 0 var(--lime);
   transition: width 0.45s var(--ease);
 }
 
-.ss-root[data-step="welcome"] .claps-progress-meta {
+.ss-root[data-step="welcome"] .fms-progress-meta {
   display: none;
 }
 
@@ -275,7 +275,7 @@ a {
   margin-left: auto;
 }
 
-.ss-root:not([data-step="welcome"]) .claps-progress-meta {
+.ss-root:not([data-step="welcome"]) .fms-progress-meta {
   margin-left: auto;
 }
 
@@ -334,7 +334,7 @@ a {
   display: none;
 }
 
-.claps-main {
+.fms-main {
   position: relative;
 }
 
@@ -3668,13 +3668,13 @@ a {
     display: none;
   }
 
-  .claps-progress-meta {
+  .fms-progress-meta {
     gap: 0;
   }
 }
 
 @media (max-width: 360px) {
-  .claps-tool-header-inner {
+  .fms-tool-header-inner {
     gap: 8px;
     padding-left: 12px;
     padding-right: 12px;
@@ -3698,7 +3698,7 @@ a {
     padding-right: 8px;
   }
 
-  .claps-progress-meta {
+  .fms-progress-meta {
     padding-left: 8px;
     font-size: 12px;
   }
@@ -3783,7 +3783,7 @@ a {
 }
 
 @media (min-width: 720px) {
-  .claps-tool-header-inner {
+  .fms-tool-header-inner {
     padding: 0 24px;
   }
 
@@ -5056,7 +5056,7 @@ html[lang="ml"] .ssg-cta h2 span {
   display: block;
 }
 
-.ss-root[data-step="welcome"] .claps-tool-header {
+.ss-root[data-step="welcome"] .fms-tool-header {
   position: relative;
   background: #F8F7F3;
   border-bottom: 0;
@@ -5065,7 +5065,7 @@ html[lang="ml"] .ssg-cta h2 span {
   box-shadow: none;
 }
 
-.ss-root[data-step="welcome"] .claps-tool-header-inner {
+.ss-root[data-step="welcome"] .fms-tool-header-inner {
   max-width: none;
   height: 64px;
   padding: 0 20px;
@@ -5104,7 +5104,7 @@ html[lang="ml"] .ssg-cta h2 span {
   margin-left: auto;
 }
 
-.ss-root[data-step="welcome"] .claps-progress-track {
+.ss-root[data-step="welcome"] .fms-progress-track {
   display: none;
 }
 
@@ -5424,9 +5424,9 @@ html[lang="ml"] .ssg-cta h2 span {
   bottom: 13%;
 }
 
-.ss-root[data-step="welcome"] .claps-tool-header .ss-header-links,
-.ss-root[data-step="welcome"] .claps-tool-header .ss-lang-btn,
-.ss-root[data-step="welcome"] .claps-tool-header .ss-header-cta {
+.ss-root[data-step="welcome"] .fms-tool-header .ss-header-links,
+.ss-root[data-step="welcome"] .fms-tool-header .ss-lang-btn,
+.ss-root[data-step="welcome"] .fms-tool-header .ss-header-cta {
   display: none;
 }
 
@@ -5658,7 +5658,7 @@ html[lang="ml"] .ss-menu-links a {
 }
 
 @media (min-width: 900px) {
-  .ss-root[data-step="welcome"] .claps-tool-header-inner {
+  .ss-root[data-step="welcome"] .fms-tool-header-inner {
     max-width: 1180px;
     height: 72px;
     padding: 0 32px;
@@ -5679,14 +5679,14 @@ html[lang="ml"] .ss-menu-links a {
     display: none;
   }
 
-  .ss-root[data-step="welcome"] .claps-tool-header .ss-header-links {
+  .ss-root[data-step="welcome"] .fms-tool-header .ss-header-links {
     display: flex;
     align-items: center;
     gap: 26px;
     margin-left: auto;
   }
 
-  .ss-root[data-step="welcome"] .claps-tool-header .ss-header-links a {
+  .ss-root[data-step="welcome"] .fms-tool-header .ss-header-links a {
     color: #39362E;
     font-family: var(--font-ui);
     font-size: 14px;
@@ -5696,11 +5696,11 @@ html[lang="ml"] .ss-menu-links a {
     text-decoration: none;
   }
 
-  .ss-root[data-step="welcome"] .claps-tool-header .ss-header-links a:hover {
+  .ss-root[data-step="welcome"] .fms-tool-header .ss-header-links a:hover {
     color: #1D1C18;
   }
 
-  .ss-root[data-step="welcome"] .claps-tool-header .ss-lang-btn {
+  .ss-root[data-step="welcome"] .fms-tool-header .ss-lang-btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -5720,7 +5720,7 @@ html[lang="ml"] .ss-menu-links a {
     font-weight: 500;
   }
 
-  .ss-root[data-step="welcome"] .claps-tool-header .ss-header-cta {
+  .ss-root[data-step="welcome"] .fms-tool-header .ss-header-cta {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -5738,7 +5738,7 @@ html[lang="ml"] .ss-menu-links a {
     transition: background-color 0.16s ease, transform 0.16s ease;
   }
 
-  .ss-root[data-step="welcome"] .claps-tool-header .ss-header-cta:hover:not(:disabled) {
+  .ss-root[data-step="welcome"] .fms-tool-header .ss-header-cta:hover:not(:disabled) {
     background: #2C2A24;
     transform: translateY(-1px);
     box-shadow: none;

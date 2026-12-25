@@ -5,16 +5,17 @@ const TOTAL_STEPS = STEPS.length;
 const STUDENT_TOKEN_RE = /^[A-Za-z0-9_-]{16,128}$/;
 
 function newAuthState() {
-  return { phone: '', grade: null, mode: 'verify', busy: false, error: '', fieldErrors: {} };
+  return { phone: '', grade: null, plusTwoStream: null, mode: 'verify', busy: false, error: '', fieldErrors: {} };
 }
 
 const state = {
   step: 0,
-  grade: null,
+  grade: null, plusTwoStream: null,
   interests: new Set(),
   skills: new Set(),
   personality: {},
   personalityIndex: 0,
+  areaIndex: 0,
   recommendations: null,
   careerFilter: 'all',
   careerSearch: '',
@@ -89,11 +90,11 @@ function studentErrorKey(error) {
 }
 
 const STREAM_ICONS = {
-  pcm: 'images/streamsphere/icon-pcm.svg',
-  pcb: 'images/streamsphere/icon-pcb.svg',
-  commerce: 'images/streamsphere/icon-commerce.svg',
-  arts: 'images/streamsphere/icon-arts.svg',
-  vocational: 'images/streamsphere/icon-vocational.svg',
+  pcm: 'images/streamsphere/pcm.webp',
+  pcb: 'images/streamsphere/pcb.webp',
+  commerce: 'images/streamsphere/commerce.webp',
+  arts: 'images/streamsphere/arts.webp',
+  vocational: 'images/streamsphere/vocational.webp',
 };
 
 function streamIcon(id, alt, className = 'ss-stream-icon') {
@@ -204,9 +205,9 @@ function rankStreams(scores) {
 }
 
 /* Whole-number percentages that always add up to exactly 100. */
-function toPercentages(scores) {
-  const total = STREAM_IDS.reduce((a, id) => a + scores[id], 0) || 1;
-  const raw = STREAM_IDS.map((id) => ({ id, exact: (scores[id] / total) * 100 }));
+function toPercentages(scores, ids = STREAM_IDS) {
+  const total = ids.reduce((a, id) => a + scores[id], 0) || 1;
+  const raw = ids.map((id) => ({ id, exact: (scores[id] / total) * 100 }));
   raw.forEach((r) => { r.floor = Math.floor(r.exact); });
   let left = 100 - raw.reduce((a, r) => a + r.floor, 0);
   [...raw].sort((a, b) => (b.exact - b.floor) - (a.exact - a.floor)).forEach((r) => { if (left > 0) { r.floor += 1; left -= 1; } });
@@ -216,6 +217,7 @@ function toPercentages(scores) {
 function getRecommendations() {
   const personalityAnswers = Object.entries(state.personality).map(([questionId, value]) => ({ questionId, value }));
   const scores = calculateScores([...state.interests], [...state.skills], personalityAnswers);
+  if (plusStream()) return courseRecommendations(scores, personalityAnswers);
   const sorted = rankStreams(scores).filter(([, v]) => v > 0);
   const topScore = sorted[0]?.[1] || 1;
 
@@ -317,6 +319,11 @@ function buildProfileSummary() {
 /* ---- UI ------------------------------------------------------------------ */
 
 const ICON_PATHS = {
+  cap: '<path d="m2 9 10-5 10 5-10 5zM6 11v6q6 4 12 0v-6M22 9v7"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  down: '<path d="M12 4v16m-6-6 6 6 6-6"/>',
+  layers: '<path d="m2 7 10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5"/>',
+  case: '<rect x="2" y="7" width="20" height="14" rx="3"/><path d="M8 7V4h8v3M2 12q10 4 20 0M12 13v3"/>',
   arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
   back: '<path d="M15 18l-6-6 6-6"/>',
   chevron: '<path d="M9 6l6 6-6 6"/>',
@@ -451,14 +458,14 @@ function render() {
     app.querySelector('.ss-nav-status strong')?.classList.add('ss-bump');
   } else {
     animateScoreBars(app);
-    staggerIn(app);
+    if (stepName !== 'personality') staggerIn(app);
     if (stepName === 'results') celebrateResults(app, mode === 'forward');
   }
   bindEvents();
 }
 
 /* ---- Signature motion ---------------------------------------------------- */
-let autoAdvanceTimer = null;
+
 // Light tap feedback on Android (iOS Safari has no vibration API). Only after a real tap.
 const haptic = (ms = 8) => {
   if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return;
@@ -499,7 +506,7 @@ function celebrateResults(app, fresh) {
   } else if (ring && target) {
     ring.style.strokeDashoffset = String(circumference * (1 - target / 100));
   }
-  const hero = app.querySelector('.ss-result-hero');
+  const hero = app.querySelector('.match-photo');
   if (!fresh || !hero || prefersReducedMotion()) return;
   hero.classList.add('ss-fresh');
   haptic([8, 30, 8]);
@@ -595,79 +602,46 @@ function renderWelcome() {
 
   const isMl = LANG === 'ml';
   const howHref = isMl ? '#ssg-how-ml' : '#ssg-how';
-  const stickers = STREAM_IDS.map((id, i) => `
-    <li class="fms-sticker fms-sticker--${id}" style="--stream:var(--stream-${id})">
-      <div class="fms-sticker-top">
-        <img src="${STREAM_ICONS[id]}" alt="" width="44" height="44" ${i === 0 ? 'fetchpriority="high"' : 'loading="lazy"'} />
-        <svg class="fms-sticker-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10"/></svg>
-      </div>
-      <span class="fms-sticker-name">${STREAMS[id].name}</span>
-    </li>`).join('');
-
   return `
     <div class="ss-step ss-welcome">
-      <section class="fms-hero" aria-labelledby="welcome-title">
-        <div class="fms-hero-grid">
-          <div class="fms-hero-copy">
-            ${invalidShared}
-            <span class="fms-pill fms-rise" style="--i:0">
-              <span class="fms-pill-dot" aria-hidden="true"><span class="fms-pulse"></span><span class="fms-dot-core"></span></span>
-              ${t('pill')}
-            </span>
-            <h1 class="fms-hero-title fms-rise" id="welcome-title" style="--i:1">${t('heroTitle')}</h1>
-            <figure class="fms-student-collage fms-rise" style="--i:2">
-              <span class="fms-collage-blob" aria-hidden="true"></span>
-              <span class="fms-torn-paper" aria-hidden="true"></span>
-              <div class="fms-photo fms-photo-main">
-                <img src="images/streamsphere/streamsphere-hero.webp" alt="${isMl ? 'കരിയർ വഴികൾ തേടുന്ന വിദ്യാർത്ഥികളുടെ ചിത്രം' : 'Students exploring career paths together'}" width="1200" height="800" fetchpriority="high" />
-                <span class="fms-photo-tape" aria-hidden="true"></span>
-              </div>
-              <div class="fms-photo fms-photo-friends">
-                <img src="images/streamsphere/hero/hero-student-lilac.webp" alt="${isMl ? 'സന്തോഷത്തോടെ ചിരിക്കുന്ന വിദ്യാർത്ഥിയുടെ ചിത്രം' : 'Smiling student exploring streams'}" width="520" height="520" loading="eager" decoding="async" />
-              </div>
-              <figcaption class="fms-collage-note fms-collage-note-top">
-                ${isMl ? 'വലിയ സ്വപ്നങ്ങൾ.<br />ചെറിയ ചുവടുകൾ.' : 'Big dreams.<br />Small steps.'}
-              </figcaption>
-              <span class="fms-collage-note fms-collage-note-bottom">
-                ${isMl ? 'നിങ്ങളുടെ ഭാവി.<br />നിങ്ങളുടെ വഴി.' : 'Your future.<br />Your own path.'}
-                <svg class="fms-note-arrow" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10"/></svg>
-              </span>
-              <span class="fms-collage-smile" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01"/></svg>
-              </span>
-              <span class="fms-collage-heart" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>
-              </span>
-            </figure>
-            <p class="fms-hero-sub fms-rise" style="--i:2">${t('heroSub')}</p>
-            <div class="fms-hero-actions fms-rise" style="--i:3">
-              <button type="button" class="fms-cta-pill fms-cta-hero" data-action="next">
-                <span>${t('startExploring')}</span>
-                <span class="fms-cta-circle" aria-hidden="true">${icon('arrow', 18)}</span>
-              </button>
-              <a href="${howHref}" class="fms-btn-ghost">${t('howItWorks')}</a>
-            </div>
-            <ul class="fms-facts fms-rise" style="--i:4">
-              <li><strong>50+</strong><span>${t('factCareers')}</span></li>
-              <li><strong>5</strong><span>${t('factStreams')}</span></li>
-              <li><strong>${TOTAL_STEPS}</strong><span>${t('factSteps')}</span></li>
-            </ul>
+      <section class="journey" aria-labelledby="welcome-title">
+        <div class="journey-photo" aria-hidden="true">
+          <img class="journey-art" srcset="images/streamsphere/sky-mobile.webp 828w, images/streamsphere/sky.webp 1122w" sizes="(max-width: 767px) 100vw, 48vw" src="images/streamsphere/sky.webp" alt="" fetchpriority="high">
+          <div class="sky-type">${isMl ? 'ഇനി<br>എന്ത്?' : 'WHAT’S<br>NEXT?'}</div>
+        </div>
+        <div class="journey-copy fms-rise">
+          ${invalidShared}
+          <div class="journey-label">${icon('cap',22)}${isMl ? 'പത്താം ക്ലാസിനും പ്ലസ് ടുവിനും ശേഷം' : 'After Class 10 & 12'}</div>
+          <h1 id="welcome-title">${t('heroTitle')}</h1>
+          <p>${t('heroSub')}</p>
+          <div class="journey-actions">
+            <button type="button" data-action="next">${isMl ? 'ടെസ്റ്റ് തുടങ്ങാം' : 'Start free test'} ${icon('arrow',23)}</button>
+            <a href="${howHref}">${t('howItWorks')} ${icon('down',17)}</a>
           </div>
-
-          <div class="fms-scrapbook fms-rise" style="--i:4">
-            <div class="fms-paper">
-              <div class="fms-paper-head">
-                <span class="fms-paper-title">${t('floatTitle')}</span>
-                <span class="fms-seal" aria-hidden="true">05</span>
-              </div>
-              <ul class="fms-sticker-grid">${stickers}</ul>
-              <p class="fms-paper-foot">${t('floatSub')}</p>
-            </div>
-            <svg class="fms-sparkle" width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/><path d="M20 3v4M22 5h-4"/></svg>
+          <div class="journey-facts">
+            <span>${icon('clock',18)}${isMl ? '10 മിനിറ്റ്' : '10 min'}</span>
+            <span>${icon('layers',18)}${isMl ? '5 സ്ട്രീമുകൾ' : '5 streams'}</span>
+            <span>${icon('case',18)}${isMl ? '50+ കരിയറുകൾ' : '50+ careers'}</span>
           </div>
         </div>
       </section>
     </div>`;
+}
+
+function setupStreamGuide() {
+  const dialog = $('#stream-detail');
+  dialog.addEventListener('click', (event) => {
+    if (event.target === dialog || event.target.closest('[data-close-guide]')) dialog.close();
+  });
+  $$('.stream-tile').forEach((tile) => {
+    tile.addEventListener('click', () => {
+      const content = tile.nextElementSibling.content.cloneNode(true);
+      dialog.querySelector('article').replaceChildren(tile.querySelector('img').cloneNode(), content);
+      dialog.querySelector('h3').id = 'stream-heading';
+      dialog.showModal();
+      dialog.scrollTop = 0;
+    });
+  });
 }
 
 /* ---- Student profile and sheet sync -------------------------------------- */
@@ -679,6 +653,7 @@ let studentGeneration = 0;
 function snapshotAnswers() {
   return {
     grade: state.grade,
+    ...(plusStream() ? {plusTwoStream:state.plusTwoStream} : {}),
     interests: [...state.interests],
     skills: [...state.skills],
     personality: { ...state.personality },
@@ -690,19 +665,23 @@ function snapshotAnswers() {
 function applyAnswersSnapshot(answers) {
   const a = answers && typeof answers === 'object' ? answers : {};
   state.grade = typeof a.grade === 'string' && GRADE_OPTIONS.some((g) => g.id === a.grade) ? a.grade : null;
+  state.plusTwoStream = state.grade === 'after-12' && Object.hasOwn(PLUS_STREAMS,a.plusTwoStream) ? a.plusTwoStream : null;
+  state.areaIndex = startingArea();
   const interestIds = Array.isArray(a.interests) ? a.interests : [];
   state.interests = new Set(interestIds.filter((id) => INTERESTS.some((i) => i.id === id)));
   const skillIds = Array.isArray(a.skills) ? a.skills : [];
   state.skills = new Set(skillIds.filter((id) => SKILL_OPTIONS.some((sk) => sk.id === id)));
   const savedPersonality = a.personality && typeof a.personality === 'object' ? a.personality : {};
   const personality = {};
-  PERSONALITY_QUESTIONS.forEach((q) => {
+  const questions = assessmentQuestions();
+  questions.forEach((q) => {
     const value = savedPersonality[q.id];
     if (q.options.some((o) => o.value === value)) personality[q.id] = value;
   });
   state.personality = personality;
   const idx = Number.isInteger(a.personalityIndex) ? a.personalityIndex : 0;
-  state.personalityIndex = Math.max(0, Math.min(PERSONALITY_QUESTIONS.length - 1, idx));
+  const gap = questions.findIndex(q => !personality[q.id]);
+  state.personalityIndex = Math.max(0, Math.min(gap < 0 ? questions.length - 1 : gap, idx));
   state.recommendations = null;
   state.careerFilter = 'all';
   state.careerSearch = '';
@@ -712,7 +691,8 @@ function applyAnswersSnapshot(answers) {
 
 function resumeStepFor(student) {
   const a = student.answers || {};
-  const hasGrade = Boolean(a.grade || student.grade);
+  if (state.grade === 'after-12' && !plusStream()) return 'grade';
+  const hasGrade = Boolean(state.grade);
   const hasInterests = Array.isArray(a.interests) && a.interests.length > 0;
   const hasSkills = Array.isArray(a.skills) && a.skills.length > 0;
   const current = a.currentStep;
@@ -780,14 +760,14 @@ function clearSharedLink() {
 }
 
 function resetAssessmentState() {
-  clearTimeout(autoAdvanceTimer);
   cancelProgressSync();
   Object.assign(state, {
-    grade: null,
+    grade: null, plusTwoStream: null,
     interests: new Set(),
     skills: new Set(),
     personality: {},
     personalityIndex: 0,
+    areaIndex: 0,
     recommendations: null,
     careerFilter: 'all',
     careerSearch: '',
@@ -888,6 +868,8 @@ function renderStudent() {
 
   return `
     <div class="ss-step ss-step--narrow ss-student-step">
+      <button class="profile-back" type="button" data-action="back" ${busy ? 'disabled' : ''}>${icon('back',16)}${t('back')}</button>
+      <img class="campus-photo" src="images/streamsphere/paths/campus.webp" alt="">
       ${stepHeader(t('step', STEPS.indexOf('student') + 1), t('studentTitle'), t('studentIntro'))}
       <form class="ss-student-form" id="student-form" novalidate>
         <div class="ss-field">
@@ -904,9 +886,10 @@ function renderStudent() {
               <div class="ss-auth-grade-grid">${gradeChoices}</div>
             </fieldset>
             ${fieldErrors.grade ? `<span class="ss-field-error">${t('studentCheckFields')}</span>` : ''}
+            ${auth.grade === 'after-12' ? streamPicker(auth.plusTwoStream, busy) : ''}
           </div>` : `<p class="ss-form-note">${t('studentVerifyNote')}</p>`}
         ${auth.error ? `<p class="ss-form-error" role="alert">${t(auth.error)}</p>` : ''}
-        <button type="submit" class="ss-btn ss-btn-primary ss-btn-lg ss-student-submit" ${busy ? 'disabled' : ''}>${submitLabel}${busy ? '' : icon('arrow', 18)}</button>
+        <button type="submit" class="ss-btn ss-btn-primary ss-btn-lg ss-student-submit" ${busy || (registerMode && auth.grade === 'after-12' && !auth.plusTwoStream) ? 'disabled' : ''}>${submitLabel}${busy ? '' : icon('arrow', 18)}</button>
         ${registerMode ? `<button type="button" class="ss-auth-switch" data-auth-mode="verify" ${busy ? 'disabled' : ''}>${t('studentSwitchVerify')}</button>` : ''}
         <p class="ss-form-data-note">${t('studentDataNote')}</p>
       </form>
@@ -932,7 +915,7 @@ async function enterExistingStudent(student) {
     state.auth = newAuthState();
     state.step = STEPS.indexOf('results');
     render();
-    window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+    window.scrollTo({ top: 0, behavior: 'instant' });
     return;
   }
   await startStudentSession(student);
@@ -946,7 +929,12 @@ async function startStudentSession(student) {
   });
   const started = data.student;
   state.student = { ...started, accessToken };
-  applyAnswersSnapshot(started.answers);
+  const registrationStream = state.auth.mode === 'register' && state.auth.grade === 'after-12' ? state.auth.plusTwoStream : null;
+  applyAnswersSnapshot({...started.answers, grade:started.answers?.grade || started.grade || student.grade});
+  if (registrationStream) {
+    state.grade = 'after-12';
+    setPlusStream(registrationStream);
+  }
   state.resultSaveStatus = 'idle';
   state.resultUrl = '';
   state.resultToken = '';
@@ -956,11 +944,12 @@ async function startStudentSession(student) {
   state.sharedToken = null;
   state.auth = newAuthState();
   state.roster = { status: 'idle', items: [] };
-  const next = resumeStepFor(started);
+  const next = registrationStream ? 'interests' : resumeStepFor(started);
   state.step = STEPS.indexOf(next);
   studentGeneration += 1;
+  if (registrationStream) queueProgressSync(0);
   render();
-  window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+  window.scrollTo({ top: 0, behavior: 'instant' });
 }
 
 async function submitStudentForm() {
@@ -973,6 +962,10 @@ async function submitStudentForm() {
     : digits.length === 11 && digits.startsWith('0') ? digits.slice(1) : digits;
   const errors = {};
   if (!/^[6-9]\d{9}$/.test(national)) errors.phone = true;
+  if (auth.mode === 'register' && auth.grade === 'after-12' && !auth.plusTwoStream) {
+    $('[data-plus-stream]')?.focus();
+    return;
+  }
   if (auth.mode === 'register' && !auth.grade) errors.grade = true;
   auth.phone = rawPhone;
   if (Object.keys(errors).length) {
@@ -1031,10 +1024,15 @@ async function submitStudentForm() {
 }
 
 function renderGrade() {
+  if (state.grade === 'after-12') {
+    return `<div class="ss-step ss-step--narrow plus-stage">
+      ${streamPicker(state.plusTwoStream)}
+    </div>${navBar({disabled:!plusStream()})}`;
+  }
   const rows = GRADE_OPTIONS.map((g, n) => {
     const sel = state.grade === g.id;
     return `<button type="button" class="ss-row ss-grade-card${sel ? ' selected' : ''}" data-grade="${g.id}" role="radio" aria-checked="${sel}">
-      <span class="ss-row-icon">${g.icon}</span>
+      <img class="grade-photo" src="images/streamsphere/questions/${['learning-style','future-vision','people'][n]}.webp" alt="">
       <kbd class="ss-key" aria-hidden="true">${n + 1}</kbd>
       <span class="ss-row-text"><strong>${g.label}</strong><span>${g.desc}</span></span>
       <span class="ss-radio" aria-hidden="true"></span>
@@ -1050,7 +1048,11 @@ function renderGrade() {
 }
 
 function renderInterests() {
-  const groupHtml = INTEREST_GROUPS.map(({ id, icon: gIcon, label }) => {
+  const pictures = {
+    Academic:'questions/learning-style', Creative:'paths/arts', Practical:'paths/vocational',
+    Technology:'paths/pcm', People:'questions/people', Business:'paths/commerce', Nature:'questions/impact',
+  };
+  const groupHtml = INTEREST_GROUPS.map(({ id, label }) => {
     const items = INTERESTS.filter((i) => i.group === id);
     const picked = items.filter((i) => state.interests.has(i.id)).length;
     const cards = items.map((item) => {
@@ -1062,8 +1064,8 @@ function renderInterests() {
         ${check()}
       </button>`;
     }).join('');
-    return `<section class="ss-interest-group">
-      <h3 class="ss-group-title"><span>${gIcon}</span>${label}${picked ? `<em>${picked}</em>` : ''}</h3>
+    return `<section class="ss-interest-group swipe-card" data-slide>
+      <h3 class="ss-group-title"><img src="images/streamsphere/${pictures[id]}.webp" alt="" draggable="false">${label}${picked ? `<em>${picked}</em>` : ''}</h3>
       <div class="ss-interest-grid">${cards}</div>
     </section>`;
   }).join('');
@@ -1072,7 +1074,10 @@ function renderInterests() {
   return `
     <div class="ss-step">
       ${stepHeader(t('step', STEPS.indexOf('interests') + 1), t('interestsTitle'), t('interestsDesc', INTERESTS.length))}
-      ${groupHtml}
+      <div id="areas" data-deck>
+        ${deckControls(INTEREST_GROUPS.length)}
+        <div aria-live="polite">${groupHtml}</div>
+      </div>
     </div>
     ${navBar({ disabled: count < 1, status: `${t('selected', count)}${count >= 3 ? ` <span class="ss-ok">${icon('check', 14)}</span>` : ''}` })}`;
 }
@@ -1096,43 +1101,201 @@ function renderSkills() {
     ${navBar({ disabled: count < 1, status: t('selected', count) })}`;
 }
 
-function renderPersonality() {
-  const q = PERSONALITY_QUESTIONS[state.personalityIndex];
-  const answered = state.personality[q.id];
-  const total = PERSONALITY_QUESTIONS.length;
+// The same gesture works with a finger, a pen or a mouse. Leave vertical
+// scrolling to the browser and only capture deliberate horizontal drags.
+function bindSwipe(card, move) {
+  let start;
+  let dragging = false;
+  let suppressClick = false;
+  card.addEventListener('pointerdown', e => {
+    if (!e.isPrimary || e.button !== 0) return;
+    suppressClick = false;
+    start = {x:e.clientX, y:e.clientY, id:e.pointerId};
+  });
+  card.addEventListener('pointermove', e => {
+    if (!start || start.id !== e.pointerId) return;
+    const dx = e.clientX - start.x;
+    const dy = e.clientY - start.y;
+    if (!dragging) {
+      if (Math.max(Math.abs(dx), Math.abs(dy)) < 9) return;
+      if (Math.abs(dx) < Math.abs(dy) * 1.3) { start = null; return; }
+      dragging = true;
+      card.setPointerCapture(e.pointerId);
+      card.classList.add('dragging');
+    }
+    if (!prefersReducedMotion()) {
+      const distance = Math.sign(dx) * Math.min(130, Math.abs(dx) * .75);
+      card.style.transform = `translateX(${distance}px) rotate(${distance / 36}deg)`;
+    }
+  });
+  function end(e) {
+    if (e.type === 'lostpointercapture' && e.target !== card) return;
+    if (start?.id !== e.pointerId) return;
+    const dx = e.clientX - start.x;
+    start = null;
+    if (!dragging) return;
+    dragging = false;
+    suppressClick = true;
+    card.classList.remove('dragging');
+    card.style.transform = '';
+    if (e.type === 'pointerup' && Math.abs(dx) > Math.min(60,card.clientWidth * .15)) {
+      move(dx < 0 ? 1 : -1);
+    }
+  }
+  for (const type of ['pointerup','pointercancel','lostpointercapture']) card.addEventListener(type,end);
+  card.addEventListener('click', e => {
+    if (suppressClick && e.detail) { e.preventDefault(); e.stopPropagation(); }
+    suppressClick = false;
+  }, true);
+}
 
+function deckControls(count) {
+  return `<div class="deck-controls">
+    <button type="button" data-move="-1" aria-label="${t('back')}">${icon('back')}</button>
+    <div class="deck-dots">${Array.from({length:count}, (_,i) =>
+      `<button type="button" data-page="${i}" aria-label="${t('stepOf',i+1,count)}"></button>`).join('')}</div>
+    <button type="button" data-move="1" aria-label="${t('next')}">${icon('chevron')}</button>
+  </div>`;
+}
+
+function bindDeck(deck) {
+  const cards = [...deck.querySelectorAll('[data-slide]')];
+  const dots = [...deck.querySelectorAll('[data-page]')];
+  const summary = $('.match-summary>p');
+  const profile = summary?.textContent;
+  let index = deck.id === 'areas' ? state.areaIndex : 0;
+  const show = (next, animate = true) => {
+    if (!cards[next] || (animate && next === index)) return;
+    cards[index].hidden = true;
+    const active = cards[next];
+    active.hidden = false;
+    if (summary) {
+      summary.textContent = next === 0 && profile ? profile : (state.recommendations.catalog || STREAMS)[active.dataset.stream].description;
+    }
+    if (animate && deck.id === 'areas' && deck.getBoundingClientRect().top < 60) {
+      deck.scrollIntoView({block:'start',behavior:prefersReducedMotion() ? 'instant' : 'smooth'});
+    }
+    dots.forEach((dot,i) => dot.setAttribute('aria-pressed', String(i === next)));
+    deck.querySelector('[data-move="-1"]').disabled = next === 0;
+    deck.querySelector('[data-move="1"]').disabled = next === cards.length - 1;
+    if (animate) {
+      haptic();
+      if (!prefersReducedMotion()) active.animate([
+        {opacity:.3,transform:`translateX(${next > index ? 65 : -65}px) scale(.96)`},
+        {opacity:1,transform:'none'}
+      ], {duration:320,easing:'cubic-bezier(.2,.8,.25,1)'});
+    }
+    index = next;
+    if (deck.id === 'areas') state.areaIndex = next;
+  };
+  const move = delta => show(index + delta);
+  cards.forEach(card => bindSwipe(card,move));
+  dots.forEach((dot,i) => dot.addEventListener('click', () => show(i)));
+  deck.querySelectorAll('[data-move]').forEach(btn => btn.addEventListener('click', () => move(Number(btn.dataset.move))));
+  deck.addEventListener('keydown', e => {
+    if (!['ArrowLeft','ArrowRight'].includes(e.key)) return;
+    e.preventDefault();
+    move(e.key === 'ArrowRight' ? 1 : -1);
+    dots[index].focus({preventScroll:true});
+  });
+  show(index,false);
+}
+
+function turnQuestion(delta) {
+  const questions = assessmentQuestions();
+  const index = state.personalityIndex;
+  if (delta < 0 && index === 0) return;
+  if (delta > 0 && !state.personality[questions[index].id]) {
+    toast(LANG === 'ml' ? 'ഒരു ഉത്തരം തിരഞ്ഞെടുക്കൂ' : 'Choose an answer first');
+    return;
+  }
+  haptic();
+  if (index + delta === questions.length) {
+    state.recommendations = null;
+    showAnalyzing(() => goTo(STEPS.indexOf('results')));
+    return;
+  }
+  state.personalityIndex += delta;
+  render();
+  queueProgressSync();
+  window.scrollTo({top:0,behavior:'instant'});
+  $('.question-face h2')?.focus({preventScroll:true});
+}
+
+function renderPersonality() {
+  const questions = assessmentQuestions();
+  const index = state.personalityIndex;
+  const q = questions[index];
+  const answered = state.personality[q.id];
+  const total = questions.length;
   const options = q.options.map((opt, n) => {
     const sel = answered === opt.value;
     return `<button type="button" class="ss-row ss-option-card${sel ? ' selected' : ''}" data-question="${q.id}" data-value="${opt.value}" role="radio" aria-checked="${sel}">
       <kbd class="ss-key" aria-hidden="true">${n + 1}</kbd>
-      <span class="ss-row-text"><strong class="ss-option-label">${opt.label}</strong><span class="ss-option-sub">${opt.sub}</span></span>
+      <span class="ss-row-text"><strong class="ss-option-label">${opt.label}</strong>${opt.sub ? `<span class="ss-option-sub">${opt.sub}</span>` : ''}</span>
       <span class="ss-radio" aria-hidden="true"></span>
     </button>`;
   }).join('');
-
-  const isLast = state.personalityIndex >= total - 1;
+  const hint = LANG === 'ml' ? 'തിരഞ്ഞെടുത്ത ശേഷം സ്വൈപ്പ് ചെയ്യാം' : 'Pick one, then swipe left';
   return `
-    <div class="ss-step ss-step--narrow ss-step--question">
-      <div class="ss-personality-dots" aria-hidden="true">${PERSONALITY_QUESTIONS.map((_, i) =>
-        `<span class="ss-dot${i === state.personalityIndex ? ' active' : ''}${state.personality[PERSONALITY_QUESTIONS[i].id] ? ' done' : ''}"></span>`
-      ).join('')}</div>
-      ${stepHeader(t('questionKicker', state.personalityIndex + 1, total), q.question, q.hint)}
-      <div class="ss-list" role="radiogroup" aria-label="${escapeHtml(q.question)}">${options}</div>
+    <div class="ss-step question-deck">
+      <div class="question-progress">
+        ${questions.map((item,i) => `<i class="${i === index ? 'current' : state.personality[item.id] ? 'complete' : ''}"></i>`).join('')}
+      </div>
+      <article class="question-face swipe-card">
+        <div class="question-picture">
+          <img src="images/streamsphere/questions/${q.image || q.id}.webp" alt="" draggable="false">
+          <span class="photo-badge">${t('questionKicker',index+1,total)}</span>
+          <h2 tabindex="-1">${q.question}</h2>
+        </div>
+        <p class="question-hint">${q.hint}</p>
+        <div class="ss-list" role="radiogroup" aria-label="${escapeHtml(q.question)}">${options}</div>
+      </article>
+      <p class="swipe-tip">${icon('back',16)} ${hint}</p>
     </div>
-    ${navBar({ action: 'personality-next', disabled: !answered, label: isLast ? t('seeResults') : t('next') })}`;
+    ${navBar({ action:'personality-next', disabled:!answered, label:index === total-1 ? t('seeResults') : t('next') })}`;
+}
+
+function resultDeck({primary,sorted,shares,catalog = STREAMS},shared) {
+  // Keep the academic recommendation first even when skills have a larger share.
+  const ids = [primary.id, ...sorted.map(([id]) => id).filter(id => id !== primary.id)];
+  const slides = ids.map((id,i) => {
+    const stream = catalog[id];
+    const badge = i === 0 ? (shared ? t('bestFit') : t('yourBestFit')) : t('stepOf',i+1,ids.length);
+    return `<article class="match-photo swipe-card" data-stream="${id}" data-slide ${i ? 'hidden' : ''}>
+      <img src="images/streamsphere/paths/${stream.field || id}.webp" alt="" draggable="false">
+      <span class="photo-badge">${icon('cap',18)}${badge}</span>
+      <div class="ss-result-hero-pct">
+        <svg class="fms-ring-svg" viewBox="0 0 120 120" aria-hidden="true">
+          <circle cx="60" cy="60" r="52" fill="none" class="fms-ring-track" stroke-width="8"/>
+          <circle cx="60" cy="60" r="52" fill="none" class="fms-ring-progress" data-c="326.73" stroke-width="8" stroke-linecap="round" stroke-dasharray="326.73" stroke-dashoffset="${326.73*(1-shares[id]/100)}"/>
+        </svg>
+        <div class="fms-ring-copy"><strong>${shares[id]}%</strong><span>${shared ? t('ofTheirProfile') : t('ofYourProfile')}</span></div>
+      </div>
+      <div class="match-name">
+        <h3>${stream.name}</h3>
+        <p>${stream.tagline}</p>
+        <div>${stream.degrees.slice(0,3).map(d => `<span>${d}</span>`).join('')}</div>
+      </div>
+    </article>`;
+  }).join('');
+  return `<section class="match-deck" data-deck aria-label="${t('answersSplit')}">
+    <div aria-live="polite">${slides}</div>${deckControls(ids.length)}
+  </section>`;
 }
 
 const STREAM_COLORS = { pcm: '#0F766E', pcb: '#6D5BD0', commerce: '#B86E16', arts: '#BE4B6E', vocational: '#2C6FAF' };
 
 function renderScoreChart(sorted, shares, primaryId) {
+  const catalog = state.recommendations.catalog || STREAMS;
   const topShare = Math.max(1, ...sorted.map(([id]) => shares[id] || 0));
   return sorted.map(([id]) => {
     const pct = shares[id] || 0;
     const width = Math.round((pct / topShare) * 100);
-    return `<div class="ss-score-row" style="--stream:${STREAM_COLORS[id]}">
-      <span class="ss-score-label">${STREAMS[id].name}${id === primaryId ? ` <span class="ss-score-best">${t('bestFit')}</span>` : ''}</span>
+    return `<div class="ss-score-row" style="--stream:${STREAM_COLORS[catalog[id].field || id]}">
+      <span class="ss-score-label">${catalog[id].name}${id === primaryId ? ` <span class="ss-score-best">${t('bestFit')}</span>` : ''}</span>
       <span class="ss-score-pct">${pct}%</span>
-      <div class="ss-score-track" role="img" aria-label="${t('chartAria', STREAMS[id].name, pct)}"><div class="ss-score-fill" style="width:${width}%"></div></div>
+      <div class="ss-score-track" role="img" aria-label="${t('chartAria', catalog[id].name, pct)}"><div class="ss-score-fill" style="width:${width}%"></div></div>
     </div>`;
   }).join('');
 }
@@ -1177,8 +1340,8 @@ async function ensureResultSaved() {
     const data = await apiPost(`/${encodeURIComponent(student.studentId)}/result`, {
       accessToken: student.accessToken,
       answers,
-      shares: rec.shares,
-      primaryStreamId: rec.primary.id,
+      shares: rec.fieldShares || rec.shares,
+      primaryStreamId: rec.primary.field || rec.primary.id,
       recommendedCareers: rec.careers.slice(0, 6).map((c) => c.title),
       strengths: rec.strengths,
       language: LANG,
@@ -1202,7 +1365,7 @@ function renderResults() {
   const after12 = state.grade === 'after-12';
   const tagList = (items, cls = 'ss-tag') => items.map((t) => `<span class="${cls}">${t}</span>`).join('');
 
-  const streamCards = streams.map((stream, i) => `
+  const streamCards = plusStream() ? courseDetails(streams) : streams.map((stream, i) => `
     <article class="ss-result-stream ss-result-stream--${stream.id}">
       <div class="ss-result-stream-header">
         ${streamIcon(stream.id, '', 'ss-result-stream-icon')}
@@ -1247,7 +1410,8 @@ function renderResults() {
       <p>${t('closeCall', primary.name, closeCall.name)}</p>
     </div>` : '';
 
-  const heading = after12 ? t('resultsHeading12') : t('resultsHeading10');
+  const heading = plusStream() ? localized([`Courses after ${localized(plusStream().name)}`,`${localized(plusStream().name)} കഴിഞ്ഞുള്ള കോഴ്സുകൾ`])
+    : after12 ? t('resultsHeading12') : t('resultsHeading10');
   const listHeading = after12 ? t('recFields') : (streams.length > 1 ? t('recStreams') : t('recStream'));
 
   const shared = state.shared;
@@ -1259,29 +1423,17 @@ function renderResults() {
   const saveStatus = shared ? '' : `<div id="result-save-status" class="ss-save-status ss-save-status--${state.resultSaveStatus}" role="status" aria-live="polite">${resultSaveMarkup()}</div>`;
 
   return `
-    <div class="ss-step ss-step--wide">
+    <div class="ss-step ss-step--wide results-page">
       ${sharedBanner}
-      ${stepHeader(shared ? t('sharedKicker') : t('yourResults'), shared ? t('sharedHeading') : heading, shared ? '' : profile, true)}
-      ${saveStatus}
-
-      <div class="ss-result-hero ss-result-stream--${primary.id}">
-        <div class="ss-result-hero-main">
-          ${streamIcon(primary.id, '', 'ss-result-hero-icon')}
-          <div>
-            <span class="ss-result-hero-kicker">${shared ? t('bestFit') : t('yourBestFit')}</span>
-            <h3>${primary.name}</h3>
-            <p>${primary.tagline}</p>
-          </div>
-        </div>
-        <div class="ss-result-hero-pct">
-          <svg class="fms-ring-svg" viewBox="0 0 120 120" aria-hidden="true">
-            <circle cx="60" cy="60" r="52" fill="none" class="fms-ring-track" stroke-width="9" />
-            <circle cx="60" cy="60" r="52" fill="none" class="fms-ring-progress" data-c="326.73" stroke-width="9" stroke-linecap="round" stroke-dasharray="326.73" stroke-dashoffset="0" />
-          </svg>
-          <div class="fms-ring-copy"><strong>${shares[primary.id]}%</strong><span>${shared ? t('ofTheirProfile') : t('ofYourProfile')}</span></div>
+      <div class="result-overview">
+        ${stepHeader(shared ? t('sharedKicker') : t('yourResults'), shared && !plusStream() ? t('sharedHeading') : heading, '', true)}
+        ${resultDeck(state.recommendations,shared)}
+        <div class="match-summary">
+          <p aria-live="polite">${shared ? '' : profile}</p>
+          ${plusStream() ? `<small class="course-note">${localized(['Check each college’s required subjects and entrance exams before applying.', 'അപേക്ഷിക്കുന്നതിന് മുമ്പ് കോളേജ് ആവശ്യപ്പെടുന്ന വിഷയങ്ങളും പ്രവേശന പരീക്ഷകളും പരിശോധിക്കൂ.'])}</small>` : ''}
+          ${saveStatus}
         </div>
       </div>
-
       <div class="ss-share" aria-label="${t('shareThis')}">
         <button type="button" class="ss-btn ss-btn-primary ss-share-main" data-share="native">${icon('share', 18)}${shared ? t('shareThis') : t('shareMine')}</button>
         <div class="ss-share-row">
@@ -1299,7 +1451,7 @@ function renderResults() {
       <div class="ss-results-grid">
         <div class="ss-card ss-chart-card">
           <h4>${t('answersSplit')}</h4>
-          <p class="ss-chart-note">${t('chartNote')}</p>
+          <p class="ss-chart-note">${plusStream() ? localized(['This split compares five study options using your interests, strengths and answers. It does not predict admission.', 'താൽപര്യങ്ങൾ, കഴിവുകൾ, ഉത്തരങ്ങൾ എന്നിവ അടിസ്ഥാനമാക്കി അഞ്ച് പഠനവഴികൾ താരതമ്യം ചെയ്യുന്നു. ഇത് പ്രവേശന സാധ്യതയല്ല.']) : t('chartNote')}</p>
           ${renderScoreChart(sorted, shares, primary.id)}
         </div>
         <div class="ss-card ss-profile-card">
@@ -1361,7 +1513,7 @@ function renderCareers() {
   const filterBtns = categories.map((cat) => {
     const active = state.careerFilter === cat ? ' active' : '';
     const label = cat === 'all' ? t('all') : cat;
-    return `<button type="button" class="ss-filter-btn${active}" data-filter="${cat}">${label}</button>`;
+    return `<button type="button" class="ss-filter-btn${active}" aria-pressed="${Boolean(active)}" data-filter="${cat}">${label}</button>`;
   }).join('');
 
   const filtered = careers.filter(matchesCareer);
@@ -1370,13 +1522,16 @@ function renderCareers() {
 
   return `
     <div class="ss-step ss-step--wide">
-      ${stepHeader(t('step', STEPS.indexOf('careers') + 1), t('careersTitle'), t('careersDesc', careers.length, topCount > 0))}
+      ${stepHeader(plusStream() ? localized(plusStream().name) : t('step', STEPS.indexOf('careers') + 1), t('careersTitle'), plusStream() ? localized([
+        `Explore ${careers.length} careers, starting with ${state.recommendations.primary.name}. Tap a career for courses, exams and salary details.`,
+        `${state.recommendations.primary.name} മുതൽ ${careers.length} കരിയറുകൾ കാണാം. വിശദാംശങ്ങൾക്കായി ടാപ്പ് ചെയ്യൂ.`
+      ]) : t('careersDesc', careers.length, topCount > 0))}
       <div class="ss-career-tools">
         <label class="ss-search-wrap">
           ${icon('search', 18)}
           <input type="search" class="ss-search" placeholder="${t('searchPh')}" aria-label="${t('searchPh')}" value="${escapeHtml(state.careerSearch)}" data-action="search" />
         </label>
-        <div class="ss-filter-bar" role="tablist">${filterBtns}</div>
+        <div class="ss-filter-bar">${filterBtns}</div>
       </div>
       <div class="ss-career-count">${t('shown', filtered.length)}</div>
       <div class="ss-career-grid">${cards || `<p class="ss-empty">${t('noMatch')}</p>`}</div>
@@ -1406,6 +1561,7 @@ function renderCareerModal(careerId) {
 
   return `
     <div class="ss-modal-header">
+      <img class="career-image" alt="" src="images/streamsphere/paths/${STREAM_IDS.find(id => STREAMS[id].careers.includes(careerId)) || 'campus'}.webp">
       <span class="ss-career-cat">${c.category}</span>
       <h2 id="career-modal-title">${c.title}</h2>
       <p class="ss-modal-overview">${c.overview || ''}</p>
@@ -1433,7 +1589,12 @@ function renderCareerModal(careerId) {
 }
 
 function renderGuidance() {
-  const gradeTip = state.grade === 'after-10' ? t('tip10') : state.grade === 'after-12' ? t('tip12') : t('tipExplore');
+  if (plusStream() && !state.recommendations) state.recommendations = getRecommendations();
+  const topCourse = state.recommendations?.primary.degrees[0];
+  const gradeTip = plusStream() ? localized([
+    `Compare two colleges offering ${topCourse}. Check their subject requirements against your Plus Two subjects and note application deadlines.`,
+    `${topCourse} ഉള്ള രണ്ട് കോളേജുകൾ താരതമ്യം ചെയ്യൂ. നിങ്ങളുടെ പ്ലസ് ടു വിഷയങ്ങൾ പ്രവേശനത്തിന് മതിയാകുമോയെന്ന് പരിശോധിച്ച് അവസാന തീയതികൾ കുറിക്കൂ.`
+  ]) : state.grade === 'after-10' ? t('tip10') : state.grade === 'after-12' ? t('tip12') : t('tipExplore');
 
   return `
     <div class="ss-step ss-step--narrow ss-guidance">
@@ -1459,7 +1620,7 @@ function goTo(step) {
     queueProgressSync();
   }
   render();
-  window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+  window.scrollTo({ top: 0, behavior: 'instant' });
 }
 
 function bindEvents() {
@@ -1471,6 +1632,7 @@ function bindEvents() {
         state.sharedUnavailable = false;
         clearSharedLink();
       }
+      if (STEPS[state.step] === 'grade' && state.grade === 'after-12' && !plusStream()) return;
       if (STEPS[state.step] === 'skills') state.personalityIndex = 0;
       if (['grade', 'interests', 'skills'].includes(STEPS[state.step])) state.recommendations = null;
       goTo(state.step + 1);
@@ -1479,13 +1641,16 @@ function bindEvents() {
 
   $$('#app [data-action="back"]').forEach((btn) => {
     btn.addEventListener('click', () => {
-      clearTimeout(autoAdvanceTimer);
-      if (STEPS[state.step] === 'personality' && state.personalityIndex > 0) {
-        state.personalityIndex--;
-        render();
+
+      if (STEPS[state.step] === 'grade' && state.grade === 'after-12') {
+        state.grade = null;
+        setPlusStream(null);
         queueProgressSync();
+        render();
+        window.scrollTo({top:0,behavior:'instant'});
         return;
       }
+      if (STEPS[state.step] === 'personality' && state.personalityIndex > 0) return turnQuestion(-1);
       if (STEPS[state.step] === 'personality') { goTo(STEPS.indexOf('skills')); return; }
       if (STEPS[state.step] === 'results') return;
       goTo(Math.max(0, state.step - 1));
@@ -1536,19 +1701,35 @@ function bindEvents() {
     $$('#app [data-auth-grade]').forEach((btn) => {
       btn.addEventListener('click', () => {
         state.auth.grade = btn.dataset.authGrade;
+        state.auth.plusTwoStream = null;
         if (state.auth.fieldErrors.grade) delete state.auth.fieldErrors.grade;
         haptic();
         render();
+        $('.plus-picker')?.scrollIntoView({block:'start',behavior:prefersReducedMotion() ? 'instant' : 'smooth'});
       });
     });
     bindRosterItems($('#student-roster-list'));
     maybeLoadRoster();
   }
 
+  $$('#app [data-plus-stream]').forEach(btn => btn.addEventListener('click', () => {
+    const id = btn.dataset.plusStream;
+    if (studentForm) state.auth.plusTwoStream = id;
+    else {
+      setPlusStream(id);
+      queueProgressSync();
+    }
+    haptic();
+    render();
+    if (tabbing) $(`[data-plus-stream="${id}"]`)?.focus({preventScroll:true});
+    if (studentForm) $('.ss-student-submit')?.scrollIntoView({block:'nearest',behavior:prefersReducedMotion() ? 'instant' : 'smooth'});
+  }));
+
   $$('#app [data-grade]').forEach((btn) => {
     btn.addEventListener('click', () => {
       haptic();
       state.grade = btn.dataset.grade;
+      if (state.grade !== 'after-12') setPlusStream(null);
       render();
       queueProgressSync();
     });
@@ -1574,40 +1755,26 @@ function bindEvents() {
     });
   });
 
-  // Answering a question moves on by itself after a beat (the last one waits for "See my results").
-  $$('#app [data-question]').forEach((btn) => {
-    btn.addEventListener('click', () => {
+  $$('#app [data-deck]').forEach(bindDeck);
+  const question = $('.question-face');
+  if (question) {
+    bindSwipe(question, turnQuestion);
+    const next = $('[data-action="personality-next"]');
+    next.addEventListener('click', () => turnQuestion(1));
+    const choices = question.querySelectorAll('[data-question]');
+    choices.forEach(btn => btn.addEventListener('click', () => {
       state.personality[btn.dataset.question] = btn.dataset.value;
+      choices.forEach(option => {
+        option.classList.toggle('selected',option === btn);
+        option.setAttribute('aria-checked',String(option === btn));
+      });
+      next.disabled = false;
       haptic();
-      render();
       queueProgressSync();
-      clearTimeout(autoAdvanceTimer);
-      const idx = state.personalityIndex;
-      if (idx < PERSONALITY_QUESTIONS.length - 1) {
-        autoAdvanceTimer = setTimeout(() => {
-          if (STEPS[state.step] === 'personality' && state.personalityIndex === idx) {
-            state.personalityIndex++;
-            render();
-            queueProgressSync();
-          }
-        }, 450);
-      }
-    });
-  });
-
-  $$('#app [data-action="personality-next"]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      clearTimeout(autoAdvanceTimer);
-      if (state.personalityIndex < PERSONALITY_QUESTIONS.length - 1) {
-        state.personalityIndex++;
-        render();
-        queueProgressSync();
-      } else {
-        state.recommendations = null;
-        showAnalyzing(() => goTo(STEPS.indexOf('results')));
-      }
-    });
-  });
+    }));
+    const upcoming = assessmentQuestions()[state.personalityIndex + 1];
+    if (upcoming) new Image().src = `images/streamsphere/questions/${upcoming.image || upcoming.id}.webp`;
+  }
 
   $$('#app [data-filter]').forEach((btn) => {
     btn.addEventListener('click', () => { state.careerFilter = btn.dataset.filter; render(); });
@@ -1697,6 +1864,11 @@ function handleShortcut(e) {
   if (modal && !modal.classList.contains('hidden')) return;
   const t = e.target;
   if (t?.matches?.('input, textarea, select, [contenteditable]')) return;
+  if ($('.question-face') && ['ArrowLeft','ArrowRight'].includes(e.key)) {
+    e.preventDefault();
+    turnQuestion(e.key === 'ArrowRight' ? 1 : -1);
+    return;
+  }
   if (/^[1-9]$/.test(e.key)) {
     const el = $$('#app [data-question], #app [data-grade]')[Number(e.key) - 1];
     if (el) { e.preventDefault(); el.click(); }
@@ -1712,7 +1884,7 @@ function handleShortcut(e) {
 }
 
 /* ---- Language ------------------------------------------------------------
-   First visit: a picker asks for English or Malayalam before anything else.
+   Default to English until a language is chosen.
    The choice is remembered; the header button reopens the picker. The
    Malayalam content file is only downloaded when someone picks Malayalam. */
 let mlLoading = null;
@@ -1747,16 +1919,15 @@ function updateLangButton() {
 }
 
 let langReturnFocus = null;
-function openLanguagePicker({ firstVisit = false } = {}) {
+function openLanguagePicker() {
   const sheet = $('#lang-sheet');
   if (!sheet) return;
-  langReturnFocus = firstVisit ? null : document.activeElement;
+  langReturnFocus = document.activeElement;
   sheet.hidden = false;
-  sheet.classList.toggle('ss-lang-first', firstVisit);
   sheet.classList.remove('closing');
   syncScrollLock();
   const current = sheet.querySelector(`[data-lang-choice="${LANG}"]`);
-  (firstVisit ? sheet.querySelector('[data-lang-choice]') : current)?.focus({ preventScroll: true });
+  current?.focus({ preventScroll: true });
 }
 
 function closeLanguagePicker() {
@@ -1788,13 +1959,12 @@ function setupLanguagePicker() {
       closeLanguagePicker();
     });
   });
-  // Dismissing without choosing is only allowed once a language is set.
   sheet.querySelectorAll('[data-lang-close]').forEach((el) => el.addEventListener('click', () => {
-    if (!sheet.classList.contains('ss-lang-first')) closeLanguagePicker();
+    closeLanguagePicker();
   }));
   $$('[data-lang-open]').forEach((btn) => btn.addEventListener('click', () => openLanguagePicker()));
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && langPickerOpen() && !sheet.classList.contains('ss-lang-first')) closeLanguagePicker();
+    if (e.key === 'Escape' && langPickerOpen()) closeLanguagePicker();
   });
 }
 
@@ -1867,7 +2037,20 @@ async function bootStreamSphere() {
   setupMobileMenu();
   updateLangButton();
   await initStreamSphere();
-  if (!saved) openLanguagePicker({ firstVisit: true });
+  setupStreamGuide();
+  const tabs = [...$$('.fms-dock-link')];
+  function updateTabs() {
+    if (state.step !== 0) return;
+    const current = tabs.filter(tab => $(tab.hash)?.getBoundingClientRect().top <= innerHeight * .42).pop() || tabs[0];
+    tabs.forEach(tab => {
+      if (tab === current) tab.setAttribute('aria-current', 'location');
+      else tab.removeAttribute('aria-current');
+    });
+    $('.fms-tool-header').classList.toggle('scrolled', scrollY > 40);
+  }
+  window.addEventListener('scroll', updateTabs, { passive:true });
+  window.addEventListener('resize', updateTabs);
+  updateTabs();
 }
 
 async function initStreamSphere() {
@@ -1951,11 +2134,11 @@ async function initStreamSphere() {
 function encodeResult() {
   const idx = (list, ids) => ids.map((id) => list.findIndex((x) => x.id === id)).filter((n) => n >= 0).map((n) => n.toString(36)).join('-');
   const g = GRADE_OPTIONS.findIndex((o) => o.id === state.grade);
-  const p = PERSONALITY_QUESTIONS.map((q) => {
+  const p = assessmentQuestions().map((q) => {
     const k = q.options.findIndex((o) => o.value === state.personality[q.id]);
     return k < 0 ? 'x' : k.toString(36);
   }).join('');
-  return ['1', g, idx(INTERESTS, [...state.interests]), idx(SKILL_OPTIONS, [...state.skills]), p].join('.');
+  return [plusStream() ? '2-' + state.plusTwoStream : '1', g, idx(INTERESTS, [...state.interests]), idx(SKILL_OPTIONS, [...state.skills]), p].join('.');
 }
 
 function decodeResult(code) {
@@ -1963,7 +2146,8 @@ function decodeResult(code) {
     const parts = decodeURIComponent(code).split('.');
     if (parts.length !== 5) return false;
     const [v, gs, is, ss, ps] = parts;
-    if (v !== '1') return false;
+    const streamId = v.startsWith('2-') ? v.slice(2) : null;
+    if (v !== '1' && !Object.hasOwn(PLUS_STREAMS,streamId)) return false;
 
     const parseIndex = (token, list) => {
       if (!/^[0-9a-z]+$/.test(token)) return -1;
@@ -1992,22 +2176,24 @@ function decodeResult(code) {
     if (!interestIndices) return false;
     const skillIndices = parseList(ss, SKILL_OPTIONS);
     if (!skillIndices) return false;
-    if (ps.length !== PERSONALITY_QUESTIONS.length) return false;
+    if (streamId && GRADE_OPTIONS[gradeIndex].id !== 'after-12') return false;
+    const questions = assessmentQuestions(streamId);
+    if (ps.length !== questions.length) return false;
 
     const personality = {};
-    for (let n = 0; n < PERSONALITY_QUESTIONS.length; n++) {
-      const q = PERSONALITY_QUESTIONS[n];
+    for (let n = 0; n < questions.length; n++) {
+      const q = questions[n];
       const choice = parseIndex(ps[n], q.options);
       if (choice < 0) return false;
       personality[q.id] = q.options[choice].value;
     }
 
     Object.assign(state, {
-      grade: GRADE_OPTIONS[gradeIndex].id,
+      grade: GRADE_OPTIONS[gradeIndex].id, plusTwoStream:streamId,
       interests: new Set(interestIndices.map((index) => INTERESTS[index].id)),
       skills: new Set(skillIndices.map((index) => SKILL_OPTIONS[index].id)),
       personality,
-      personalityIndex: PERSONALITY_QUESTIONS.length - 1,
+      personalityIndex: questions.length - 1,
     });
     return true;
   } catch (e) {
@@ -2038,6 +2224,8 @@ function shareUrl() {
 
 function shareText() {
   const { primary, shares } = state.recommendations;
+  if (plusStream()) return `FitMyStream · ${primary.name} · ${primary.degrees.join(' / ')}
+${shareUrl()}`;
   return t(state.shared ? 'shareTextShared' : 'shareTextMine', primary.name, shares[primary.id], shareUrl());
 }
 
@@ -2102,7 +2290,7 @@ function wrapLines(ctx, text, maxWidth) {
 }
 
 async function drawShareCard() {
-  const { primary, shares, sorted } = state.recommendations;
+  const { primary, shares, sorted, catalog = STREAMS } = state.recommendations;
   const W = 1080;
   const H = 1920;
   const PAD = 90;
@@ -2205,13 +2393,13 @@ async function drawShareCard() {
   x.fillText(t('cardOfProfile'), PAD + 26, stampY + 210);
 
   // Framed stream icon and five-flow watermark.
-  const icon = await loadImage(STREAM_ICONS[primary.id]);
+  const icon = await loadImage(STREAM_ICONS[primary.field || primary.id]);
   const frameX = 574;
   const frameY = stampY + 20;
   x.fillStyle = PAPER; x.fillRect(frameX, frameY, 178, 178);
   x.strokeStyle = INK; x.lineWidth = 4; x.strokeRect(frameX, frameY, 178, 178);
   if (icon) x.drawImage(icon, frameX + 27, frameY + 27, 124, 124);
-  const flowIds = ['pcm', 'pcb', 'commerce', 'arts', 'vocational'];
+  const flowIds = STREAM_IDS;
   const flowY = flowIds.map((_, n) => stampY + 22 + n * 48);
   x.strokeStyle = INK; x.lineWidth = 4; x.fillStyle = INK;
   x.beginPath(); x.arc(820, stampY + 118, 7, 0, Math.PI * 2); x.fill();
@@ -2242,13 +2430,13 @@ async function drawShareCard() {
   rows.forEach(([id], n) => {
     const ry = panelY + 136 + n * 72;
     x.fillStyle = PAPER; x.textAlign = 'left'; x.font = `600 31px ${UI}`;
-    x.fillText(STREAMS[id].name, barX, ry);
+    x.fillText(catalog[id].name, barX, ry);
     x.textAlign = 'right'; x.font = `700 31px ${UI}`;
     x.fillText(`${shares[id] || 0}%`, panelX + panelW - inset, ry);
     x.textAlign = 'left';
     const barY = ry + 16;
     x.fillStyle = 'rgba(244, 239, 227, 0.16)'; x.fillRect(barX, barY, barW, 9);
-    x.fillStyle = STREAM_COLORS[id]; x.fillRect(barX, barY, Math.max(10, barW * ((shares[id] || 0) / topShare)), 9);
+    x.fillStyle = STREAM_COLORS[catalog[id].field || id]; x.fillRect(barX, barY, Math.max(10, barW * ((shares[id] || 0) / topShare)), 9);
   });
 
   // Call to action.

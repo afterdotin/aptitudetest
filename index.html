@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta name="theme-color" content="#F4EFE3" />
+  <meta name="theme-color" content="#d6efff" />
   <meta name="color-scheme" content="light" />
   <meta name="format-detection" content="telephone=no" />
   <meta name="fms-site-url" content="" />
@@ -23,7 +23,7 @@
   <link rel="alternate" hreflang="ml-IN" href="./?lang=ml" />
   <link rel="alternate" hreflang="x-default" href="./" />
   <link rel="icon" href="favicon.ico" sizes="any" />
-  <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+  <link rel="icon" href="favicon.svg?v=2" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="apple-touch-icon.png" />
   <link rel="manifest" href="site.webmanifest" />
   <meta property="og:type" content="website" />
@@ -65,17 +65,17 @@
     ]
   }
   </script>
-  <link rel="preload" href="assets/fonts/fraunces-latin.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="assets/fonts/lilita-one.ttf" as="font" type="font/ttf" crossorigin />
   <link rel="preload" href="assets/fonts/instrument-sans-latin.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="stylesheet" href="assets/streamsphere.css?v=14" />
-  <link rel="stylesheet" href="assets/fms-direction.css?v=4" />
+  <link rel="stylesheet" href="assets/streamsphere.css?v=15" />
+  <link rel="stylesheet" href="assets/fms-direction.css?v=10" />
 </head>
 <body>
-  <div class="ss-root" data-step="welcome">
-    <header class="claps-tool-header">
-      <div class="claps-tool-header-inner">
+  <div class="ss-root" id="home" data-step="welcome">
+    <header class="fms-tool-header">
+      <div class="fms-tool-header-inner">
         <a class="ss-brand" href="./" aria-label="FitMyStream home">
-          <img class="ss-brand-mark" src="images/streamsphere/fitmystream-mark.svg" width="32" height="32" alt="" />
+          <img class="ss-brand-mark" src="images/streamsphere/fitmystream-mark.svg?v=2" width="32" height="32" alt="" />
           <span class="ss-brand-name">FitMy<span>Stream</span></span>
         </a>
         <nav class="ss-header-links" aria-label="Page sections">
@@ -83,7 +83,7 @@
           <a href="#ssg-streams" data-i18n-href="#ssg-streams" data-i18n="navStreams">Streams</a>
           <a href="#ssg-faq" data-i18n-href="#ssg-faq" data-i18n="navFaq">FAQs</a>
         </nav>
-        <div class="claps-progress-meta" aria-live="polite">
+        <div class="fms-progress-meta" aria-live="polite">
           <span id="step-name" class="ss-step-name">Welcome</span>
           <span id="step-label" class="ss-step-count">1 of 8</span>
         </div>
@@ -96,46 +96,67 @@
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
         </button>
       </div>
-      <div class="claps-progress-track" aria-hidden="true"><div class="claps-progress-bar" id="progress-bar" style="width:0%"></div></div>
+      <div class="fms-progress-track" aria-hidden="true"><div class="fms-progress-bar" id="progress-bar" style="width:0%"></div></div>
       <div class="fms-progress-segments" id="progress-segments" aria-hidden="true"></div>
     </header>
 
-    <main class="claps-main">
+    <main class="fms-main">
       <div id="app"></div>
 
       <section class="ssg">
         <div class="ssg-wrap" lang="en" data-lang-block="en">
 
+          <section class="stream-guide" id="ssg-streams">
+            <h2>Explore streams</h2>
+            <div class="stream-list">
+              <button class="stream-tile" type="button" aria-haspopup="dialog">
+                <img src="images/streamsphere/subjects/pcm.webp" width="506" height="506" loading="lazy" alt="" />
+                <span>Science (PCM)</span>
+                <small>Maths & technology</small>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18 18 6M6 6h12v12"/></svg>
+              </button>
+              <template><h3>Science (PCM)</h3><p>Physics, Chemistry &amp; Mathematics — the gateway to engineering, architecture, data science, defence services, and cutting-edge technology careers.</p><dl><div><dt>Class 11 subjects</dt><dd>Physics, Chemistry, Mathematics and English</dd></div><div><dt>Leads to</dt><dd>B.Tech (all branches), B.E., BCA, B.Sc Computer Science and B.Arch</dd></div><div><dt>Entrance exams</dt><dd>JEE Main &amp; Advanced, BITSAT, VITEEE, COMEDK, State CETs and NATA (Architecture)</dd></div></dl></template>
+              <button class="stream-tile" type="button" aria-haspopup="dialog">
+                <img src="images/streamsphere/subjects/pcb.webp" width="506" height="506" loading="lazy" alt="" />
+                <span>Science (PCB)</span>
+                <small>Biology & health</small>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18 18 6M6 6h12v12"/></svg>
+              </button>
+              <template><h3>Science (PCB)</h3><p>Physics, Chemistry &amp; Biology — the foundation for medicine, dentistry, nursing, pharmacy, biotechnology, psychology, and allied health sciences.</p><dl><div><dt>Class 11 subjects</dt><dd>Physics, Chemistry, Biology and English</dd></div><div><dt>Leads to</dt><dd>MBBS, BDS, BAMS/BHMS, B.Sc Nursing and B.Pharm</dd></div><div><dt>Entrance exams</dt><dd>NEET-UG (AIIMS and JIPMER admit through it too), CUET-UG (B.Sc, and ICAR agriculture seats) and State CETs (pharmacy, agriculture)</dd></div></dl></template>
+              <button class="stream-tile" type="button" aria-haspopup="dialog">
+                <img src="images/streamsphere/subjects/commerce.webp" width="506" height="506" loading="lazy" alt="" />
+                <span>Commerce</span>
+                <small>Business & finance</small>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18 18 6M6 6h12v12"/></svg>
+              </button>
+              <template><h3>Commerce</h3><p>Accountancy, Economics &amp; Business Studies — ideal for finance, banking, CA/CS, management, entrepreneurship, and corporate leadership.</p><dl><div><dt>Class 11 subjects</dt><dd>Accountancy, Business Studies, Economics, English and Maths/Informatics</dd></div><div><dt>Leads to</dt><dd>B.Com, B.Com (Hons), BBA, BA Economics and BMS</dd></div><div><dt>Entrance exams</dt><dd>CUET, IPMAT (IIM), NPAT, SET, Christ University, CA Foundation and CSEET (Company Secretary)</dd></div></dl></template>
+              <button class="stream-tile" type="button" aria-haspopup="dialog">
+                <img src="images/streamsphere/subjects/arts.webp" width="506" height="506" loading="lazy" alt="" />
+                <span>Arts / Humanities</span>
+                <small>People & culture</small>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18 18 6M6 6h12v12"/></svg>
+              </button>
+              <template><h3>Arts / Humanities</h3><p>History, Political Science, Psychology, Literature &amp; Fine Arts — for law, civil services, journalism, design, media, social work, and creative industries.</p><dl><div><dt>Class 11 subjects</dt><dd>History, Political Science, Psychology, Sociology, Geography, Economics, Fine Arts and English</dd></div><div><dt>Leads to</dt><dd>BA (all subjects), BFA, B.Des, BA Journalism and BA Psychology</dd></div><div><dt>Entrance exams</dt><dd>CUET, CLAT, AILET, NIFT, NID and JMI Entrance</dd></div></dl></template>
+              <button class="stream-tile" type="button" aria-haspopup="dialog">
+                <img src="images/streamsphere/subjects/vocational.webp" width="506" height="506" loading="lazy" alt="" />
+                <span>Vocational</span>
+                <small>Hands-on skills</small>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18 18 6M6 6h12v12"/></svg>
+              </button>
+              <template><h3>Vocational</h3><p>Skill and vocational courses can be taken alongside any stream: for example Diploma in Culinary Arts, BHM (Hotel Management), Diploma in Aviation and ITI Courses. Entrance routes include NCHMCT JEE (Hotel Mgmt), NIFT (Fashion) and direct admission to diplomas.</p></template>
+            </div>
+          </section>
+
           <div class="ssg-block" id="ssg-how">
             <div class="ssg-head">
-              <p class="ssg-eyebrow">How it works</p>
-              <h2 id="ssg-how-h">Seven calm steps to a clear direction</h2>
-              <p class="ssg-lead">No tests, no marks. Just honest questions about what you enjoy — then a match you can talk through at home.</p>
+              <h2 id="ssg-how-h">How it works</h2>
+              <p class="ssg-lead">There are no right or wrong answers. Choose what feels true for you.</p>
             </div>
             <ol class="ssg-steps">
-              <li><strong>Choose your stage</strong><span>After Class 10, after Class 12 or just exploring.</span></li>
-              <li><strong>Pick what interests you</strong><span>From 7 areas such as Academic &amp; Sciences, Creative &amp; Arts and Practical &amp; Vocational.</span></li>
-              <li><strong>Rate your strengths</strong><span>The skills you enjoy using and feel good at.</span></li>
-              <li><strong>Answer a few questions about yourself</strong><span>How you like to work and learn.</span></li>
-              <li><strong>See your stream match</strong><span>Which streams fit your interests, strengths and personality.</span></li>
-              <li><strong>Explore careers</strong><span>More than 50 careers, ranked by how well they fit, each with salary, exams, pros and cons.</span></li>
-              <li><strong>Plan the next steps</strong><span>What to research, who to talk to and what to do this week.</span></li>
+              <li><strong>Tell us where you are</strong><span>Enter your mobile number to save progress, then choose your class or select “Just Exploring”.</span></li>
+              <li><strong>Pick what you enjoy</strong><span>Choose your interests and strengths, then answer questions about how you like to learn and work.</span></li>
+              <li><strong>Explore your matches</strong><span>Compare streams and careers, check exams and salaries, and choose what to research next.</span></li>
             </ol>
-          </div>
-
-          <div class="ssg-block" id="ssg-streams">
-            <div class="ssg-head">
-              <p class="ssg-eyebrow">Stream guide</p>
-              <h2 id="ssg-h">Streams after Class 10, at a glance</h2>
-              <p class="ssg-lead">Most boards ask students to choose a stream for Classes 11 and 12. These are the main options FitMyStream covers, with the subjects, the degrees they lead to and the entrance exams students usually take.</p>
-            </div>
-            <div class="ssg-grid">
-              <article class="ssg-card"><img src="images/streamsphere/icon-pcm.svg" alt="" width="44" height="44" /><h3>Science (PCM)</h3><p>Physics, Chemistry &amp; Mathematics — the gateway to engineering, architecture, data science, defence services, and cutting-edge technology careers.</p><dl><div><dt>Class 11 subjects</dt><dd>Physics, Chemistry, Mathematics and English</dd></div><div><dt>Leads to</dt><dd>B.Tech (all branches), B.E., BCA, B.Sc Computer Science and B.Arch</dd></div><div><dt>Entrance exams</dt><dd>JEE Main &amp; Advanced, BITSAT, VITEEE, COMEDK, State CETs and NATA (Architecture)</dd></div></dl></article>
-              <article class="ssg-card"><img src="images/streamsphere/icon-pcb.svg" alt="" width="44" height="44" /><h3>Science (PCB)</h3><p>Physics, Chemistry &amp; Biology — the foundation for medicine, dentistry, nursing, pharmacy, biotechnology, psychology, and allied health sciences.</p><dl><div><dt>Class 11 subjects</dt><dd>Physics, Chemistry, Biology and English</dd></div><div><dt>Leads to</dt><dd>MBBS, BDS, BAMS/BHMS, B.Sc Nursing and B.Pharm</dd></div><div><dt>Entrance exams</dt><dd>NEET-UG (AIIMS and JIPMER admit through it too), CUET-UG (B.Sc, and ICAR agriculture seats) and State CETs (pharmacy, agriculture)</dd></div></dl></article>
-              <article class="ssg-card"><img src="images/streamsphere/icon-commerce.svg" alt="" width="44" height="44" /><h3>Commerce</h3><p>Accountancy, Economics &amp; Business Studies — ideal for finance, banking, CA/CS, management, entrepreneurship, and corporate leadership.</p><dl><div><dt>Class 11 subjects</dt><dd>Accountancy, Business Studies, Economics, English and Maths/Informatics</dd></div><div><dt>Leads to</dt><dd>B.Com, B.Com (Hons), BBA, BA Economics and BMS</dd></div><div><dt>Entrance exams</dt><dd>CUET, IPMAT (IIM), NPAT, SET, Christ University, CA Foundation and CSEET (Company Secretary)</dd></div></dl></article>
-              <article class="ssg-card"><img src="images/streamsphere/icon-arts.svg" alt="" width="44" height="44" /><h3>Arts / Humanities</h3><p>History, Political Science, Psychology, Literature &amp; Fine Arts — for law, civil services, journalism, design, media, social work, and creative industries.</p><dl><div><dt>Class 11 subjects</dt><dd>History, Political Science, Psychology, Sociology, Geography, Economics, Fine Arts and English</dd></div><div><dt>Leads to</dt><dd>BA (all subjects), BFA, B.Des, BA Journalism and BA Psychology</dd></div><div><dt>Entrance exams</dt><dd>CUET, CLAT, AILET, NIFT, NID and JMI Entrance</dd></div></dl></article>
-            </div>
-            <p class="ssg-note"><img src="images/streamsphere/icon-vocational.svg" alt="" width="32" height="32" /><span>Skill and vocational courses can be taken alongside any stream: for example Diploma in Culinary Arts, BHM (Hotel Management), Diploma in Aviation and ITI Courses. Entrance routes include NCHMCT JEE (Hotel Mgmt), NIFT (Fashion) and direct admission to diplomas.</span></p>
           </div>
 
           <div class="ssg-block ssg-faq-block" id="ssg-faq">
@@ -145,7 +166,7 @@
               <p class="ssg-lead">Everything you need to know — simply.</p>
             </div>
             <div class="ssg-faq">
-              <details open><summary>Is FitMyStream free?</summary><p>Yes. There is no sign-up, and it works on a phone.</p></details>
+              <details open><summary>Is FitMyStream free?</summary><p>Yes. A mobile number lets you save your answers and return to your profile.</p></details>
               <details><summary>How long does it take?</summary><p>About 8 to 12 minutes.</p></details>
               <details><summary>Who is it for?</summary><p>Students choosing a stream after Class 10, choosing a degree or course after Class 12, or planning early in Classes 8 to 10, and their parents.</p></details>
               <details><summary>Is the result a decision?</summary><p>No. It suggests streams that fit your child’s interests and strengths. Use it to start a conversation with your child, their teachers or a counsellor; the choice stays with you.</p></details>
@@ -158,41 +179,62 @@
             <button type="button" class="ss-btn ss-btn-accent ss-btn-lg" data-start>Start exploring</button>
           </div>
 
-          <footer class="ssg-footer">FitMyStream · Free career guidance by Claps Learn</footer>
+          <footer class="ssg-footer">FitMyStream · Free career guidance</footer>
         </div>
 
         <div class="ssg-wrap" lang="ml" data-lang-block="ml" hidden>
 
+          <section class="stream-guide" id="ssg-streams-ml">
+            <h2>സ്ട്രീമുകൾ അറിയാം</h2>
+            <div class="stream-list">
+              <button class="stream-tile" type="button" aria-haspopup="dialog">
+                <img src="images/streamsphere/subjects/pcm.webp" width="506" height="506" loading="lazy" alt="" />
+                <span>സയൻസ് (PCM)</span>
+                <small>ഗണിതവും ടെക്നോളജിയും</small>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18 18 6M6 6h12v12"/></svg>
+              </button>
+              <template><h3>സയൻസ് (PCM)</h3><p>ഫിസിക്സ്, കെമിസ്ട്രി, മാത്തമാറ്റിക്സ് — എഞ്ചിനീയറിംഗ്, ആർക്കിടെക്ചർ, ഡാറ്റ സയൻസ്, പ്രതിരോധ സേവനങ്ങൾ, പുതിയ ടെക്നോളജി കരിയറുകൾ എന്നിവയിലേക്കുള്ള വാതിൽ.</p><dl><div><dt>പ്ലസ് വൺ വിഷയങ്ങൾ</dt><dd>ഫിസിക്സ്, കെമിസ്ട്രി, മാത്തമാറ്റിക്സ്, ഇംഗ്ലീഷ്</dd></div><div><dt>എത്തിക്കുന്നത്</dt><dd>B.Tech (എല്ലാ ബ്രാഞ്ചുകളും), B.E., BCA, B.Sc Computer Science, B.Arch</dd></div><div><dt>പ്രവേശന പരീക്ഷകൾ</dt><dd>JEE Main &amp; Advanced, BITSAT, VITEEE, COMEDK, KEAM ഉൾപ്പെടെ സംസ്ഥാന CET-കൾ, NATA (ആർക്കിടെക്ചർ)</dd></div></dl></template>
+              <button class="stream-tile" type="button" aria-haspopup="dialog">
+                <img src="images/streamsphere/subjects/pcb.webp" width="506" height="506" loading="lazy" alt="" />
+                <span>സയൻസ് (PCB)</span>
+                <small>ജീവശാസ്ത്രവും ആരോഗ്യവും</small>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18 18 6M6 6h12v12"/></svg>
+              </button>
+              <template><h3>സയൻസ് (PCB)</h3><p>ഫിസിക്സ്, കെമിസ്ട്രി, ബയോളജി — മെഡിസിൻ, ഡെന്റിസ്ട്രി, നഴ്സിംഗ്, ഫാർമസി, ബയോടെക്നോളജി, സൈക്കോളജി, അനുബന്ധ ആരോഗ്യ ശാസ്ത്രങ്ങൾ എന്നിവയുടെ അടിത്തറ.</p><dl><div><dt>പ്ലസ് വൺ വിഷയങ്ങൾ</dt><dd>ഫിസിക്സ്, കെമിസ്ട്രി, ബയോളജി, ഇംഗ്ലീഷ്</dd></div><div><dt>എത്തിക്കുന്നത്</dt><dd>MBBS, BDS, BAMS/BHMS, B.Sc Nursing, B.Pharm</dd></div><div><dt>പ്രവേശന പരീക്ഷകൾ</dt><dd>NEET-UG (AIIMS, JIPMER പ്രവേശനവും ഇതുവഴി), CUET-UG (B.Sc, ICAR കൃഷി സീറ്റുകൾ), സംസ്ഥാന CET-കൾ (ഫാർമസി, കൃഷി)</dd></div></dl></template>
+              <button class="stream-tile" type="button" aria-haspopup="dialog">
+                <img src="images/streamsphere/subjects/commerce.webp" width="506" height="506" loading="lazy" alt="" />
+                <span>കൊമേഴ്സ്</span>
+                <small>ബിസിനസും ധനകാര്യവും</small>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18 18 6M6 6h12v12"/></svg>
+              </button>
+              <template><h3>കൊമേഴ്സ്</h3><p>അക്കൗണ്ടൻസി, ഇക്കണോമിക്സ്, ബിസിനസ് സ്റ്റഡീസ് — ഫിനാൻസ്, ബാങ്കിംഗ്, CA/CS, മാനേജ്മെന്റ്, സംരംഭകത്വം, കോർപ്പറേറ്റ് നേതൃത്വം എന്നിവയ്ക്ക് അനുയോജ്യം.</p><dl><div><dt>പ്ലസ് വൺ വിഷയങ്ങൾ</dt><dd>അക്കൗണ്ടൻസി, ബിസിനസ് സ്റ്റഡീസ്, ഇക്കണോമിക്സ്, ഇംഗ്ലീഷ്, മാത്സ്/ഇൻഫോർമാറ്റിക്സ്</dd></div><div><dt>എത്തിക്കുന്നത്</dt><dd>B.Com, B.Com (Hons), BBA, BA Economics, BMS</dd></div><div><dt>പ്രവേശന പരീക്ഷകൾ</dt><dd>CUET, IPMAT (IIM), NPAT, SET, Christ University, CA Foundation, CSEET (കമ്പനി സെക്രട്ടറി)</dd></div></dl></template>
+              <button class="stream-tile" type="button" aria-haspopup="dialog">
+                <img src="images/streamsphere/subjects/arts.webp" width="506" height="506" loading="lazy" alt="" />
+                <span>ആർട്സ് / ഹ്യുമാനിറ്റീസ്</span>
+                <small>സമൂഹവും സംസ്കാരവും</small>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18 18 6M6 6h12v12"/></svg>
+              </button>
+              <template><h3>ആർട്സ് / ഹ്യുമാനിറ്റീസ്</h3><p>ചരിത്രം, പൊളിറ്റിക്കൽ സയൻസ്, സൈക്കോളജി, സാഹിത്യം, ഫൈൻ ആർട്സ് — നിയമം, സിവിൽ സർവീസ്, ജേർണലിസം, ഡിസൈൻ, മീഡിയ, സോഷ്യൽ വർക്ക്, ക്രിയേറ്റീവ് മേഖലകൾ എന്നിവയ്ക്ക്.</p><dl><div><dt>പ്ലസ് വൺ വിഷയങ്ങൾ</dt><dd>ചരിത്രം, പൊളിറ്റിക്കൽ സയൻസ്, സൈക്കോളജി, സോഷ്യോളജി, ജ്യോഗ്രഫി, ഇക്കണോമിക്സ്, ഫൈൻ ആർട്സ്, ഇംഗ്ലീഷ്</dd></div><div><dt>എത്തിക്കുന്നത്</dt><dd>BA (എല്ലാ വിഷയങ്ങളും), BFA, B.Des, BA Journalism, BA Psychology</dd></div><div><dt>പ്രവേശന പരീക്ഷകൾ</dt><dd>CUET, CLAT, AILET, NIFT, NID, JMI Entrance</dd></div></dl></template>
+              <button class="stream-tile" type="button" aria-haspopup="dialog">
+                <img src="images/streamsphere/subjects/vocational.webp" width="506" height="506" loading="lazy" alt="" />
+                <span>വൊക്കേഷണൽ</span>
+                <small>തൊഴിൽ നൈപുണ്യം</small>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18 18 6M6 6h12v12"/></svg>
+              </button>
+              <template><h3>വൊക്കേഷണൽ</h3><p>ഏത് സ്ട്രീമിനൊപ്പവും സ്കിൽ, വൊക്കേഷണൽ കോഴ്സുകൾ ചെയ്യാം: ഉദാഹരണത്തിന് Diploma in Culinary Arts, BHM (ഹോട്ടൽ മാനേജ്മെന്റ്), Diploma in Aviation, ITI കോഴ്സുകൾ. NCHMCT JEE (ഹോട്ടൽ മാനേജ്മെന്റ്), NIFT (ഫാഷൻ), ഡിപ്ലോമകളിലേക്ക് നേരിട്ടുള്ള പ്രവേശനം എന്നിവയാണ് വഴികൾ.</p></template>
+            </div>
+          </section>
+
           <div class="ssg-block" id="ssg-how-ml">
             <div class="ssg-head">
-              <p class="ssg-eyebrow">എങ്ങനെ പ്രവർത്തിക്കുന്നു</p>
-              <h2>വ്യക്തമായ ദിശയിലേക്ക് ഏഴ് ലളിതമായ ഘട്ടങ്ങൾ</h2>
-              <p class="ssg-lead">പരീക്ഷയില്ല, മാർക്കില്ല. നിങ്ങൾക്ക് ഇഷ്ടമുള്ളതിനെക്കുറിച്ച് സത്യസന്ധമായ കുറച്ച് ചോദ്യങ്ങൾ മാത്രം — പിന്നെ വീട്ടിൽ ചർച്ച ചെയ്യാവുന്ന ഒരു ഫലം.</p>
+              <h2>എങ്ങനെ പ്രവർത്തിക്കുന്നു</h2>
+              <p class="ssg-lead">ശരിയോ തെറ്റോ ആയ ഉത്തരങ്ങളില്ല. നിങ്ങൾക്ക് യോജിക്കുന്നത് തിരഞ്ഞെടുക്കൂ.</p>
             </div>
             <ol class="ssg-steps">
-              <li><strong>നിങ്ങളുടെ ഘട്ടം തിരഞ്ഞെടുക്കൂ</strong><span>പത്താം ക്ലാസിന് ശേഷം, പ്ലസ് ടുവിന് ശേഷം, അല്ലെങ്കിൽ വെറുതെ അറിയാൻ.</span></li>
-              <li><strong>ഇഷ്ടമുള്ളവ തിരഞ്ഞെടുക്കൂ</strong><span>പഠനവും ശാസ്ത്രവും, സർഗ്ഗാത്മകതയും കലയും, പ്രായോഗികം &amp; വൊക്കേഷണൽ തുടങ്ങി 7 മേഖലകളിൽ നിന്ന്.</span></li>
-              <li><strong>നിങ്ങളുടെ കഴിവുകൾ അടയാളപ്പെടുത്തൂ</strong><span>നിങ്ങൾ ആസ്വദിക്കുന്നതും നന്നായി ചെയ്യുന്നതുമായ കഴിവുകൾ.</span></li>
-              <li><strong>നിങ്ങളെക്കുറിച്ചുള്ള കുറച്ച് ചോദ്യങ്ങൾ</strong><span>എങ്ങനെ ജോലി ചെയ്യാനും പഠിക്കാനുമാണ് ഇഷ്ടം.</span></li>
-              <li><strong>ചേരുന്ന സ്ട്രീം കാണൂ</strong><span>നിങ്ങളുടെ ഇഷ്ടങ്ങൾക്കും കഴിവുകൾക്കും സ്വഭാവത്തിനും ചേരുന്ന സ്ട്രീമുകൾ.</span></li>
-              <li><strong>കരിയറുകൾ അറിയൂ</strong><span>ചേർച്ചയനുസരിച്ച് ക്രമീകരിച്ച 50-ലധികം കരിയറുകൾ — ഓരോന്നിന്റെയും ശമ്പളം, പരീക്ഷകൾ, ഗുണദോഷങ്ങൾ സഹിതം.</span></li>
-              <li><strong>അടുത്ത പടികൾ ആസൂത്രണം ചെയ്യൂ</strong><span>എന്ത് അന്വേഷിക്കണം, ആരോട് സംസാരിക്കണം, ഈ ആഴ്ച എന്ത് ചെയ്യണം.</span></li>
+              <li><strong>നിങ്ങളുടെ ഘട്ടം തിരഞ്ഞെടുക്കൂ</strong><span>പുരോഗതി സൂക്ഷിക്കാൻ മൊബൈൽ നമ്പർ നൽകൂ. തുടർന്ന് നിങ്ങളുടെ ക്ലാസ് തിരഞ്ഞെടുക്കൂ.</span></li>
+              <li><strong>ഇഷ്ടമുള്ളവ തിരഞ്ഞെടുക്കൂ</strong><span>താൽപര്യങ്ങളും കഴിവുകളും അടയാളപ്പെടുത്തൂ. പഠിക്കാനും ജോലി ചെയ്യാനും ഇഷ്ടപ്പെടുന്ന രീതിയെക്കുറിച്ചുള്ള ചോദ്യങ്ങൾക്ക് ഉത്തരം നൽകൂ.</span></li>
+              <li><strong>കരിയറുകൾ അറിയൂ</strong><span>നിങ്ങൾക്ക് ചേരുന്ന സ്ട്രീമുകളും കരിയറുകളും താരതമ്യം ചെയ്യൂ. പരീക്ഷകളും ശമ്പളവും മനസ്സിലാക്കി അടുത്ത പടി തീരുമാനിക്കൂ.</span></li>
             </ol>
-          </div>
-
-          <div class="ssg-block" id="ssg-streams-ml">
-            <div class="ssg-head">
-              <p class="ssg-eyebrow">സ്ട്രീം ഗൈഡ്</p>
-              <h2>പത്താം ക്ലാസിന് ശേഷമുള്ള സ്ട്രീമുകൾ, ഒറ്റനോട്ടത്തിൽ</h2>
-              <p class="ssg-lead">പ്ലസ് വൺ, പ്ലസ് ടു പഠനത്തിന് മിക്ക ബോർഡുകളും ഒരു സ്ട്രീം തിരഞ്ഞെടുക്കാൻ ആവശ്യപ്പെടുന്നു. FitMyStream ഉൾക്കൊള്ളുന്ന പ്രധാന ഓപ്ഷനുകൾ ഇവയാണ് — വിഷയങ്ങൾ, അവ എത്തിക്കുന്ന ഡിഗ്രികൾ, സാധാരണ എഴുതുന്ന പ്രവേശന പരീക്ഷകൾ സഹിതം.</p>
-            </div>
-            <div class="ssg-grid">
-              <article class="ssg-card"><img src="images/streamsphere/icon-pcm.svg" alt="" width="44" height="44" /><h3>സയൻസ് (PCM)</h3><p>ഫിസിക്സ്, കെമിസ്ട്രി, മാത്തമാറ്റിക്സ് — എഞ്ചിനീയറിംഗ്, ആർക്കിടെക്ചർ, ഡാറ്റ സയൻസ്, പ്രതിരോധ സേവനങ്ങൾ, പുതിയ ടെക്നോളജി കരിയറുകൾ എന്നിവയിലേക്കുള്ള വാതിൽ.</p><dl><div><dt>പ്ലസ് വൺ വിഷയങ്ങൾ</dt><dd>ഫിസിക്സ്, കെമിസ്ട്രി, മാത്തമാറ്റിക്സ്, ഇംഗ്ലീഷ്</dd></div><div><dt>എത്തിക്കുന്നത്</dt><dd>B.Tech (എല്ലാ ബ്രാഞ്ചുകളും), B.E., BCA, B.Sc Computer Science, B.Arch</dd></div><div><dt>പ്രവേശന പരീക്ഷകൾ</dt><dd>JEE Main &amp; Advanced, BITSAT, VITEEE, COMEDK, KEAM ഉൾപ്പെടെ സംസ്ഥാന CET-കൾ, NATA (ആർക്കിടെക്ചർ)</dd></div></dl></article>
-              <article class="ssg-card"><img src="images/streamsphere/icon-pcb.svg" alt="" width="44" height="44" /><h3>സയൻസ് (PCB)</h3><p>ഫിസിക്സ്, കെമിസ്ട്രി, ബയോളജി — മെഡിസിൻ, ഡെന്റിസ്ട്രി, നഴ്സിംഗ്, ഫാർമസി, ബയോടെക്നോളജി, സൈക്കോളജി, അനുബന്ധ ആരോഗ്യ ശാസ്ത്രങ്ങൾ എന്നിവയുടെ അടിത്തറ.</p><dl><div><dt>പ്ലസ് വൺ വിഷയങ്ങൾ</dt><dd>ഫിസിക്സ്, കെമിസ്ട്രി, ബയോളജി, ഇംഗ്ലീഷ്</dd></div><div><dt>എത്തിക്കുന്നത്</dt><dd>MBBS, BDS, BAMS/BHMS, B.Sc Nursing, B.Pharm</dd></div><div><dt>പ്രവേശന പരീക്ഷകൾ</dt><dd>NEET-UG (AIIMS, JIPMER പ്രവേശനവും ഇതുവഴി), CUET-UG (B.Sc, ICAR കൃഷി സീറ്റുകൾ), സംസ്ഥാന CET-കൾ (ഫാർമസി, കൃഷി)</dd></div></dl></article>
-              <article class="ssg-card"><img src="images/streamsphere/icon-commerce.svg" alt="" width="44" height="44" /><h3>കൊമേഴ്സ്</h3><p>അക്കൗണ്ടൻസി, ഇക്കണോമിക്സ്, ബിസിനസ് സ്റ്റഡീസ് — ഫിനാൻസ്, ബാങ്കിംഗ്, CA/CS, മാനേജ്മെന്റ്, സംരംഭകത്വം, കോർപ്പറേറ്റ് നേതൃത്വം എന്നിവയ്ക്ക് അനുയോജ്യം.</p><dl><div><dt>പ്ലസ് വൺ വിഷയങ്ങൾ</dt><dd>അക്കൗണ്ടൻസി, ബിസിനസ് സ്റ്റഡീസ്, ഇക്കണോമിക്സ്, ഇംഗ്ലീഷ്, മാത്സ്/ഇൻഫോർമാറ്റിക്സ്</dd></div><div><dt>എത്തിക്കുന്നത്</dt><dd>B.Com, B.Com (Hons), BBA, BA Economics, BMS</dd></div><div><dt>പ്രവേശന പരീക്ഷകൾ</dt><dd>CUET, IPMAT (IIM), NPAT, SET, Christ University, CA Foundation, CSEET (കമ്പനി സെക്രട്ടറി)</dd></div></dl></article>
-              <article class="ssg-card"><img src="images/streamsphere/icon-arts.svg" alt="" width="44" height="44" /><h3>ആർട്സ് / ഹ്യുമാനിറ്റീസ്</h3><p>ചരിത്രം, പൊളിറ്റിക്കൽ സയൻസ്, സൈക്കോളജി, സാഹിത്യം, ഫൈൻ ആർട്സ് — നിയമം, സിവിൽ സർവീസ്, ജേർണലിസം, ഡിസൈൻ, മീഡിയ, സോഷ്യൽ വർക്ക്, ക്രിയേറ്റീവ് മേഖലകൾ എന്നിവയ്ക്ക്.</p><dl><div><dt>പ്ലസ് വൺ വിഷയങ്ങൾ</dt><dd>ചരിത്രം, പൊളിറ്റിക്കൽ സയൻസ്, സൈക്കോളജി, സോഷ്യോളജി, ജ്യോഗ്രഫി, ഇക്കണോമിക്സ്, ഫൈൻ ആർട്സ്, ഇംഗ്ലീഷ്</dd></div><div><dt>എത്തിക്കുന്നത്</dt><dd>BA (എല്ലാ വിഷയങ്ങളും), BFA, B.Des, BA Journalism, BA Psychology</dd></div><div><dt>പ്രവേശന പരീക്ഷകൾ</dt><dd>CUET, CLAT, AILET, NIFT, NID, JMI Entrance</dd></div></dl></article>
-            </div>
-            <p class="ssg-note"><img src="images/streamsphere/icon-vocational.svg" alt="" width="32" height="32" /><span>ഏത് സ്ട്രീമിനൊപ്പവും സ്കിൽ, വൊക്കേഷണൽ കോഴ്സുകൾ ചെയ്യാം: ഉദാഹരണത്തിന് Diploma in Culinary Arts, BHM (ഹോട്ടൽ മാനേജ്മെന്റ്), Diploma in Aviation, ITI കോഴ്സുകൾ. NCHMCT JEE (ഹോട്ടൽ മാനേജ്മെന്റ്), NIFT (ഫാഷൻ), ഡിപ്ലോമകളിലേക്ക് നേരിട്ടുള്ള പ്രവേശനം എന്നിവയാണ് വഴികൾ.</span></p>
           </div>
 
           <div class="ssg-block ssg-faq-block" id="ssg-faq-ml">
@@ -202,7 +244,7 @@
               <p class="ssg-lead">അറിയേണ്ടതെല്ലാം — ലളിതമായി.</p>
             </div>
             <div class="ssg-faq">
-              <details open><summary>FitMyStream സൗജന്യമാണോ?</summary><p>അതെ. സൈൻ-അപ്പ് വേണ്ട, ഫോണിലും ഉപയോഗിക്കാം.</p></details>
+              <details open><summary>FitMyStream സൗജന്യമാണോ?</summary><p>അതെ. ഉത്തരങ്ങൾ സൂക്ഷിക്കാനും പ്രൊഫൈൽ വീണ്ടും തുറക്കാനും മൊബൈൽ നമ്പർ ഉപയോഗിക്കുന്നു.</p></details>
               <details><summary>എത്ര സമയം എടുക്കും?</summary><p>ഏകദേശം 8 മുതൽ 12 മിനിറ്റ് വരെ.</p></details>
               <details><summary>ഇത് ആർക്കുവേണ്ടിയാണ്?</summary><p>പത്താം ക്ലാസിന് ശേഷം സ്ട്രീം തിരഞ്ഞെടുക്കുന്നവർക്കും, പ്ലസ് ടുവിന് ശേഷം ഡിഗ്രിയോ കോഴ്സോ തിരഞ്ഞെടുക്കുന്നവർക്കും, 8 മുതൽ 10 വരെ ക്ലാസുകളിൽ നേരത്തേ ആസൂത്രണം ചെയ്യുന്നവർക്കും — ഒപ്പം അവരുടെ മാതാപിതാക്കൾക്കും.</p></details>
               <details><summary>ഫലം ഒരു അന്തിമ തീരുമാനമാണോ?</summary><p>അല്ല. നിങ്ങളുടെ കുട്ടിയുടെ ഇഷ്ടങ്ങൾക്കും കഴിവുകൾക്കും ചേരുന്ന സ്ട്രീമുകൾ ഇത് നിർദ്ദേശിക്കുന്നു. കുട്ടിയോടും അധ്യാപകരോടും കൗൺസിലറോടുമുള്ള സംഭാഷണം തുടങ്ങാൻ ഇത് ഉപയോഗിക്കൂ; തീരുമാനം നിങ്ങളുടേത് തന്നെ.</p></details>
@@ -215,27 +257,40 @@
             <button type="button" class="ss-btn ss-btn-accent ss-btn-lg" data-start>തുടങ്ങാം</button>
           </div>
 
-          <footer class="ssg-footer">FitMyStream · Claps Learn-ന്റെ സൗജന്യ കരിയർ മാർഗ്ഗനിർദ്ദേശം</footer>
+          <footer class="ssg-footer">FitMyStream · സൗജന്യ കരിയർ മാർഗ്ഗനിർദ്ദേശം</footer>
         </div>
       </section>
     </main>
     <nav class="fms-mobile-dock" aria-label="Explore FitMyStream">
       <div class="fms-mobile-dock-inner">
-        <a href="#ssg-how" data-i18n-href="#ssg-how" class="fms-dock-link">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg>
-          <span data-i18n="navHow">How it works</span>
+        <a class="fms-dock-link" href="#home" aria-current="location">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M3 10 12 3l9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1Z"/></svg>
+          <span data-i18n="navHome">Home</span>
         </a>
         <a href="#ssg-streams" data-i18n-href="#ssg-streams" class="fms-dock-link">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m16.2 7.8-2.1 6.3-6.3 2.1 2.1-6.3 6.3-2.1Z"/></svg>
           <span data-i18n="navStreams">Streams</span>
         </a>
-        <button type="button" class="fms-dock-cta" data-start>
-          <span data-i18n="startExploring">Start the test</span>
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        <button type="button" class="fms-dock-cta" data-start data-i18n-aria="startExploring" aria-label="Start the test">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M10 2Q11 11 20 12Q11 13 10 22Q9 13 0 12Q9 11 10 2M19 0Q19 5 24 5Q19 6 19 10Q18 6 14 5Q18 5 19 0"/></svg>
         </button>
+        <a href="#ssg-how" data-i18n-href="#ssg-how" class="fms-dock-link">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg>
+          <span data-i18n="navHow">How it works</span>
+        </a>
+        <a href="#ssg-faq" data-i18n-href="#ssg-faq" class="fms-dock-link">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M9 9a3 3 0 1 1 4.5 2.6Q12 12 12 14m0 3h.01"/></svg>
+          <span data-i18n="navFaq">FAQs</span>
+        </a>
       </div>
     </nav>
   </div>
+  <dialog id="stream-detail" aria-labelledby="stream-heading">
+    <div>
+      <button type="button" data-close-guide aria-label="Close / അടയ്ക്കുക">×</button>
+      <article></article>
+    </div>
+  </dialog>
   <div id="menu-sheet" class="ss-menu-sheet" role="dialog" aria-modal="true" aria-labelledby="menu-sheet-title" hidden>
     <div class="ss-menu-backdrop" data-menu-close></div>
     <div class="ss-menu-panel">
@@ -261,7 +316,7 @@
   <div id="lang-sheet" class="ss-lang-sheet" role="dialog" aria-modal="true" aria-labelledby="lang-sheet-title" hidden>
     <div class="ss-lang-backdrop" data-lang-close></div>
     <div class="ss-lang-panel">
-      <img class="ss-brand-mark ss-lang-mark" src="images/streamsphere/fitmystream-mark.svg" width="56" height="56" alt="" />
+      <img class="ss-brand-mark ss-lang-mark" src="images/streamsphere/fitmystream-mark.svg?v=2" width="56" height="56" alt="" />
       <h2 id="lang-sheet-title" class="ss-lang-title">Choose your language<span lang="ml">ഭാഷ തിരഞ്ഞെടുക്കൂ</span></h2>
       <div class="ss-lang-options">
         <button type="button" class="ss-lang-option" data-lang-choice="en" lang="en">
@@ -279,7 +334,8 @@
     </div>
   </div>
   <script src="assets/streamsphere-data.js?v=7"></script>
-  <script src="assets/streamsphere-i18n.js?v=15"></script>
-  <script src="assets/streamsphere.js?v=15"></script>
+  <script src="assets/streamsphere-i18n.js?v=18"></script>
+  <script src="assets/plus-two.js?v=1"></script>
+  <script src="assets/streamsphere.js?v=20"></script>
 </body>
 </html>

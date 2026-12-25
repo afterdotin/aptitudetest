@@ -17,7 +17,8 @@ const UI_TEXT = {
     menuOpen: 'Open menu',
     menuClose: 'Close menu',
     menuTitle: 'Menu',
-    start: 'Start',
+    start: 'Start test',
+    navHome: 'Home',
     navHow: 'How it works',
     navStreams: 'Streams',
     navFaq: 'FAQs',
@@ -34,7 +35,7 @@ const UI_TEXT = {
     // Welcome
     pill: 'Free · No sign-up · About 10 minutes',
     heroTitle: '<span class="ss-line">Find the stream</span> <span class="ss-line">that <span class="ss-highlight">fits you.</span></span>',
-    heroSub: 'Not sure what to choose after 10th or 12th? Tell us what you enjoy and see which streams, degrees and 50+ careers match you — without pressure or comparison.',
+    heroSub: 'Discover which streams and careers match your interests, strengths and personality.',
     startExploring: 'Start the test',
     howItWorks: 'How it works',
     badgeCareersValue: '50+',
@@ -84,12 +85,12 @@ const UI_TEXT = {
 
     // Interests & skills
     interestsTitle: 'What interests you?',
-    interestsDesc: (n) => `Tap everything that genuinely excites you. ${n} options across 7 areas — pick at least one; choosing three or more gives a better match.`,
+    interestsDesc: (n) => `Swipe through 7 areas. Pick at least one interest. Three or more give a better match.`,
     skillsTitle: 'What are you good at?',
-    skillsDesc: 'Pick the skills you have or are building. Be honest — not modest.',
+    skillsDesc: 'Pick the skills you have or are building. Think about what you enjoy doing.',
 
     // Personality
-    questionKicker: (i, n) => `Step 6 · Question ${i} of ${n}`,
+    questionKicker: (i, n) => `Question ${i} of ${n}`,
     seeResults: 'See my results',
 
     // Analyzing
@@ -268,6 +269,7 @@ const UI_TEXT = {
     menuClose: 'മെനു അടയ്ക്കുക',
     menuTitle: 'മെനു',
     start: 'തുടങ്ങാം',
+    navHome: 'ഹോം',
     navHow: 'എങ്ങനെ',
     navStreams: 'സ്ട്രീമുകൾ',
     navFaq: 'സംശയങ്ങൾ',
@@ -283,7 +285,7 @@ const UI_TEXT = {
 
     pill: 'സൗജന്യം · സൈൻ-അപ്പ് വേണ്ട · ഏകദേശം 10 മിനിറ്റ്',
     heroTitle: '<span class="ss-line">നിങ്ങൾക്ക് <span class="ss-highlight">ചേരുന്ന</span></span> <span class="ss-line">സ്ട്രീം കണ്ടെത്താം.</span>',
-    heroSub: 'പത്താം ക്ലാസിനോ പ്ലസ് ടുവിനോ ശേഷം എന്ത് തിരഞ്ഞെടുക്കണമെന്ന് സംശയമുണ്ടോ? നിങ്ങൾക്ക് ഇഷ്ടമുള്ളത് പറയൂ — ഏതൊക്കെ സ്ട്രീമുകളും ഡിഗ്രികളും 50-ലധികം കരിയറുകളും നിങ്ങൾക്ക് ചേരുമെന്ന് കാണാം. സമ്മർദ്ദമോ താരതമ്യമോ ഇല്ലാതെ.',
+    heroSub: 'നിങ്ങളുടെ താൽപര്യങ്ങൾക്കും കഴിവുകൾക്കും വ്യക്തിത്വത്തിനും ചേരുന്ന സ്ട്രീമുകളും കരിയറുകളും കണ്ടെത്താം.',
     startExploring: 'ടെസ്റ്റ് തുടങ്ങാം',
     howItWorks: 'എങ്ങനെ പ്രവർത്തിക്കുന്നു',
     badgeCareersValue: '50+',
@@ -330,11 +332,11 @@ const UI_TEXT = {
     gradeAria: 'നിങ്ങളുടെ ഘട്ടം',
 
     interestsTitle: 'നിങ്ങൾക്ക് എന്തിലാണ് താൽപ്പര്യം?',
-    interestsDesc: (n) => `ശരിക്കും ആവേശം തോന്നുന്നവയെല്ലാം തിരഞ്ഞെടുക്കൂ. 7 മേഖലകളിലായി ${n} ഓപ്ഷനുകൾ — കുറഞ്ഞത് ഒരെണ്ണം തിരഞ്ഞെടുക്കുക; മൂന്നോ അതിലധികമോ നൽകിയാൽ കൂടുതൽ നല്ല ഫലം ലഭിക്കും.`,
+    interestsDesc: (n) => `7 മേഖലകൾ സ്വൈപ്പ് ചെയ്ത് കാണൂ. ഒരു താൽപര്യമെങ്കിലും തിരഞ്ഞെടുക്കൂ. മൂന്നോ അതിലധികമോ തിരഞ്ഞെടുത്താൽ കൂടുതൽ നല്ല ഫലം ലഭിക്കും.`,
     skillsTitle: 'നിങ്ങൾ എന്തിലാണ് മിടുക്കർ?',
     skillsDesc: 'നിങ്ങൾക്കുള്ളതോ വളർത്തിയെടുക്കുന്നതോ ആയ കഴിവുകൾ തിരഞ്ഞെടുക്കൂ. സത്യസന്ധമായി — വിനയം വേണ്ട.',
 
-    questionKicker: (i, n) => `ഘട്ടം 6 · ചോദ്യം ${i} / ${n}`,
+    questionKicker: (i, n) => `ചോദ്യം ${i} / ${n}`,
     seeResults: 'ഫലം കാണാം',
 
     matching: 'നിങ്ങൾക്ക് ചേരുന്ന സ്ട്രീമുകൾ കണ്ടെത്തുന്നു…',
