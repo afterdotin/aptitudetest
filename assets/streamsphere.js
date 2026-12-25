@@ -1,8 +1,34 @@
 /* FitMyStream – App logic (data in streamsphere-data.js) */
 
-const STEPS = ['welcome', 'student', 'grade', 'interests', 'skills', 'personality', 'results', 'careers', 'guidance'];
+const STEPS = ['welcome', 'student', 'grade', 'interests', 'skills', 'personality', 'profile', 'results', 'careers', 'guidance'];
 const TOTAL_STEPS = STEPS.length;
 const STUDENT_TOKEN_RE = /^[A-Za-z0-9_-]{16,128}$/;
+const PROFILE_STUDY_OPTIONS = {
+  'after-10': [
+    { id: 'class-11', label: 'Class 11' },
+    { id: 'class-12', label: 'Class 12' },
+    { id: 'other', label: 'Other' },
+  ],
+  'after-12': [
+    { id: 'college', label: 'College' },
+    { id: 'other', label: 'Other' },
+  ],
+  exploring: [
+    { id: 'class-8', label: 'Class 8' },
+    { id: 'class-9', label: 'Class 9' },
+    { id: 'class-10', label: 'Class 10' },
+    { id: 'other', label: 'Other' },
+  ],
+};
+const PROFILE_STREAM_OPTIONS = [
+  { id: 'science', label: 'Science' },
+  { id: 'humanities', label: 'Humanities' },
+  { id: 'commerce', label: 'Commerce' },
+];
+
+function emptyStudentProfile() {
+  return { name: '', currentlyStudying: '', stream: '', futureInterestedCourse: '' };
+}
 
 function newAuthState() {
   return { phone: '', grade: null, plusTwoStream: null, mode: 'verify', busy: false, error: '', fieldErrors: {} };
@@ -25,6 +51,10 @@ const state = {
   sharedToken: null,
   student: null,
   auth: newAuthState(),
+  profile: emptyStudentProfile(),
+  profileErrors: {},
+  profileSaving: false,
+  profileError: '',
   roster: { status: 'idle', items: [] },
   resultSaveStatus: 'idle',
   resultUrl: '',
@@ -443,7 +473,7 @@ function render() {
   const stepName = STEPS[state.step];
   const renderers = {
     welcome: renderWelcome, student: renderStudent, grade: renderGrade, interests: renderInterests,
-    skills: renderSkills, personality: renderPersonality, results: renderResults,
+    skills: renderSkills, personality: renderPersonality, profile: renderProfile, results: renderResults,
     careers: renderCareers, guidance: renderGuidance,
   };
   app.dataset.motion = mode;
@@ -714,6 +744,35 @@ function applyAnswersSnapshot(answers) {
   shareCardKey = '';
 }
 
+function applyStudentProfile(student) {
+  const s = student && typeof student === 'object' ? student : {};
+  state.profile = {
+    name: typeof s.name === 'string' ? s.name : '',
+    currentlyStudying: typeof s.currentlyStudying === 'string' ? s.currentlyStudying : '',
+    stream: typeof s.stream === 'string' ? s.stream : '',
+    futureInterestedCourse: typeof s.futureInterestedCourse === 'string' ? s.futureInterestedCourse : '',
+  };
+  state.profileErrors = {};
+  state.profileSaving = false;
+  state.profileError = '';
+}
+
+function cleanProfileText(value) {
+  return String(value ?? '').trim().replace(/\s+/g, ' ');
+}
+
+function localProfileIssues(profile, grade) {
+  const issues = [];
+  const name = cleanProfileText(profile.name);
+  if (name.length < 2 || name.length > 80 || /[\u0000-\u001f\u007f]/.test(name)) issues.push('name');
+  const allowedStudy = PROFILE_STUDY_OPTIONS[grade] || [];
+  if (!allowedStudy.some((option) => option.id === profile.currentlyStudying)) issues.push('currentlyStudying');
+  if (!PROFILE_STREAM_OPTIONS.some((option) => option.id === profile.stream)) issues.push('stream');
+  const course = cleanProfileText(profile.futureInterestedCourse);
+  if (course.length < 2 || course.length > 120 || /[\u0000-\u001f\u007f]/.test(course)) issues.push('futureInterestedCourse');
+  return issues;
+}
+
 function resumeStepFor(student) {
   const a = student.answers || {};
   if (state.grade === 'after-12' && !plusStream()) return 'grade';
@@ -721,10 +780,16 @@ function resumeStepFor(student) {
   const hasInterests = Array.isArray(a.interests) && a.interests.length > 0;
   const hasSkills = Array.isArray(a.skills) && a.skills.length > 0;
   const current = a.currentStep;
+  if (current === 'profile' && hasGrade && hasInterests && hasSkills) {
+    return student.profileComplete ? 'results' : 'profile';
+  }
   if (current === 'personality' && hasGrade && hasInterests && hasSkills) return 'personality';
   if (current === 'skills' && hasGrade && hasInterests) return 'skills';
   if (current === 'interests' && hasGrade) return 'interests';
-  if (current === 'results' && hasGrade && hasInterests && hasSkills) return 'personality';
+  if (current === 'results' && hasGrade && hasInterests && hasSkills) {
+    if (!student.profileComplete) return 'profile';
+    return student.status === 'Completed' ? 'results' : 'personality';
+  }
   return 'grade';
 }
 
@@ -802,6 +867,10 @@ function resetAssessmentState() {
     sharedToken: null,
     student: null,
     auth: newAuthState(),
+    profile: emptyStudentProfile(),
+    profileErrors: {},
+    profileSaving: false,
+    profileError: '',
     roster: { status: 'idle', items: [] },
     resultSaveStatus: 'idle',
     resultUrl: '',
@@ -881,15 +950,7 @@ function renderStudent() {
   const auth = state.auth;
   const fieldErrors = auth.fieldErrors || {};
   const busy = auth.busy;
-  const registerMode = auth.mode === 'register';
-  const gradeChoices = GRADE_OPTIONS.map((g) => {
-    const selected = auth.grade === g.id;
-    return `<button type="button" class="ss-auth-grade-btn${selected ? ' selected' : ''}" data-auth-grade="${g.id}" aria-pressed="${selected}" ${busy ? 'disabled' : ''}>
-      <span aria-hidden="true">${g.icon}</span><span>${g.label}</span>${selected ? check() : ''}
-    </button>`;
-  }).join('');
   const phoneError = fieldErrors.phone ? `<span class="ss-field-error" id="student-phone-error">${t('studentPhoneError')}</span>` : '';
-  const submitLabel = busy ? t(registerMode ? 'studentCreating' : 'studentFinding') : t(registerMode ? 'studentCreate' : 'studentFind');
 
   return `
     <div class="ss-step ss-step--narrow ss-student-step">
@@ -902,20 +963,9 @@ function renderStudent() {
           <input id="student-phone" name="phone" type="tel" inputmode="tel" maxlength="20" autocomplete="tel-national" value="${escapeHtml(auth.phone)}" placeholder="${t('studentPhonePlaceholder')}" aria-invalid="${fieldErrors.phone ? 'true' : 'false'}"${fieldErrors.phone ? ' aria-describedby="student-phone-error"' : ''} ${busy ? 'disabled' : ''} required />
           ${phoneError}
         </div>
-        ${registerMode ? `
-          <div class="ss-auth-new">
-            <h3 class="ss-auth-new-title">${t('studentNewTitle')}</h3>
-            <p class="ss-auth-new-intro">${t('studentNewIntro')}</p>
-            <fieldset class="ss-auth-grade">
-              <legend>${t('studentGrade')}</legend>
-              <div class="ss-auth-grade-grid">${gradeChoices}</div>
-            </fieldset>
-            ${fieldErrors.grade ? `<span class="ss-field-error">${t('studentCheckFields')}</span>` : ''}
-            ${auth.grade === 'after-12' ? streamPicker(auth.plusTwoStream, busy) : ''}
-          </div>` : `<p class="ss-form-note">${t('studentVerifyNote')}</p>`}
+        <p class="ss-form-note">${t('studentVerifyNote')}</p>
         ${auth.error ? `<p class="ss-form-error" role="alert">${t(auth.error)}</p>` : ''}
-        <button type="submit" class="ss-btn ss-btn-primary ss-btn-lg ss-student-submit" ${busy || (registerMode && auth.grade === 'after-12' && !auth.plusTwoStream) ? 'disabled' : ''}>${submitLabel}${busy ? '' : icon('arrow', 18)}</button>
-        ${registerMode ? `<button type="button" class="ss-auth-switch" data-auth-mode="verify" ${busy ? 'disabled' : ''}>${t('studentSwitchVerify')}</button>` : ''}
+        <button type="submit" class="ss-btn ss-btn-primary ss-btn-lg ss-student-submit" ${busy ? 'disabled' : ''}>${busy ? t('studentFinding') : t('studentFind')}${busy ? '' : icon('arrow', 18)}</button>
         <p class="ss-form-data-note">${t('studentDataNote')}</p>
       </form>
       ${renderStudentRoster()}
@@ -928,7 +978,7 @@ function focusStudentField(field) {
 }
 
 async function enterExistingStudent(student) {
-  if (student.status === 'Completed') {
+  if (student.status === 'Completed' && student.profileComplete) {
     state.student = student;
     applyAnswersSnapshot(student.answers);
     state.resultUrl = student.resultUrl || '';
@@ -948,17 +998,28 @@ async function enterExistingStudent(student) {
 
 async function startStudentSession(student) {
   const accessToken = student.accessToken;
+  const registering = state.auth.mode === 'register';
+  const chosenGrade = state.grade;
+  const chosenStream = state.grade === 'after-12' ? state.plusTwoStream : null;
   const data = await apiPost(`/${encodeURIComponent(student.studentId)}/start`, {
     accessToken,
     language: LANG,
   });
   const started = data.student;
   state.student = { ...started, accessToken };
-  const registrationStream = state.auth.mode === 'register' && state.auth.grade === 'after-12' ? state.auth.plusTwoStream : null;
-  applyAnswersSnapshot({...started.answers, grade:started.answers?.grade || started.grade || student.grade});
-  if (registrationStream) {
-    state.grade = 'after-12';
-    setPlusStream(registrationStream);
+  applyAnswersSnapshot({
+    ...started.answers,
+    grade: registering ? chosenGrade : (started.answers?.grade || started.grade || student.grade),
+  });
+  applyStudentProfile(started);
+  if (registering) {
+    state.grade = chosenGrade;
+    if (chosenGrade === 'after-12' && chosenStream) {
+      state.plusTwoStream = chosenStream;
+      state.areaIndex = startingArea();
+    } else {
+      setPlusStream(null);
+    }
   }
   state.resultSaveStatus = 'idle';
   state.resultUrl = '';
@@ -969,10 +1030,10 @@ async function startStudentSession(student) {
   state.sharedToken = null;
   state.auth = newAuthState();
   state.roster = { status: 'idle', items: [] };
-  const next = registrationStream ? 'interests' : resumeStepFor(started);
+  const next = registering ? 'interests' : resumeStepFor(started);
   state.step = STEPS.indexOf(next);
   studentGeneration += 1;
-  if (registrationStream) queueProgressSync(0);
+  if (registering) queueProgressSync(0);
   render();
   window.scrollTo({ top: 0, behavior: 'instant' });
 }
@@ -987,11 +1048,6 @@ async function submitStudentForm() {
     : digits.length === 11 && digits.startsWith('0') ? digits.slice(1) : digits;
   const errors = {};
   if (!/^[6-9]\d{9}$/.test(national)) errors.phone = true;
-  if (auth.mode === 'register' && auth.grade === 'after-12' && !auth.plusTwoStream) {
-    $('[data-plus-stream]')?.focus();
-    return;
-  }
-  if (auth.mode === 'register' && !auth.grade) errors.grade = true;
   auth.phone = rawPhone;
   if (Object.keys(errors).length) {
     auth.fieldErrors = errors;
@@ -1006,57 +1062,92 @@ async function submitStudentForm() {
   auth.busy = true;
   render();
   try {
-    if (auth.mode === 'verify') {
-      const data = await apiPost('/verify', { phone: rawPhone });
-      if (!data.found) {
-        auth.busy = false;
-        auth.mode = 'register';
-        auth.grade = null;
-        auth.error = '';
-        render();
-        return;
-      }
-      await enterExistingStudent(data.student);
+    const data = await apiPost('/verify', { phone: rawPhone });
+    if (!data.found) {
+      auth.busy = false;
+      auth.mode = 'register';
+      auth.grade = null;
+      auth.plusTwoStream = null;
+      auth.error = '';
+      state.grade = null;
+      setPlusStream(null);
+      state.step = STEPS.indexOf('grade');
+      render();
+      window.scrollTo({ top: 0, behavior: 'instant' });
       return;
     }
-    const data = await apiPost('/register', {
-      phone: rawPhone,
-      grade: auth.grade,
-      language: LANG,
-    });
-    await startStudentSession(data.student);
+    await enterExistingStudent(data.student);
   } catch (error) {
     if (STEPS[state.step] !== 'student') return;
     auth.busy = false;
-    if (error.code === 'phone_already_registered') {
-      auth.mode = 'verify';
-      auth.fieldErrors = {};
-      auth.error = 'studentPhoneExists';
-    } else {
-      const fields = Array.isArray(error.fields) ? error.fields : [];
-      const fieldErrors = {};
-      if (fields.includes('phone')) fieldErrors.phone = true;
-      if (fields.includes('grade')) fieldErrors.grade = true;
-      auth.fieldErrors = fieldErrors;
-      auth.error = error.code === 'invalid_request' && Object.keys(fieldErrors).length === 0
-        ? 'studentCheckFields'
-        : studentErrorKey(error);
-    }
+    const fields = Array.isArray(error.fields) ? error.fields : [];
+    const fieldErrors = {};
+    if (fields.includes('phone')) fieldErrors.phone = true;
+    auth.fieldErrors = fieldErrors;
+    auth.error = error.code === 'invalid_request' && Object.keys(fieldErrors).length === 0
+      ? 'studentCheckFields'
+      : studentErrorKey(error);
     render();
     const firstError = Object.keys(auth.fieldErrors)[0];
     if (firstError) focusStudentField(firstError);
   }
 }
 
+async function registerPendingStudent() {
+  const auth = state.auth;
+  if (auth.busy || auth.mode !== 'register') return;
+  if (!state.grade) return;
+  if (state.grade === 'after-12' && !plusStream()) {
+    $('[data-plus-stream]')?.focus();
+    return;
+  }
+  auth.grade = state.grade;
+  auth.plusTwoStream = state.grade === 'after-12' ? state.plusTwoStream : null;
+  auth.error = '';
+  auth.fieldErrors = {};
+  auth.busy = true;
+  render();
+  try {
+    const data = await apiPost('/register', {
+      phone: auth.phone,
+      grade: state.grade,
+      language: LANG,
+    });
+    await startStudentSession(data.student);
+  } catch (error) {
+    if (STEPS[state.step] !== 'grade') return;
+    auth.busy = false;
+    if (error.code === 'phone_already_registered') {
+      auth.mode = 'verify';
+      auth.error = 'studentPhoneExists';
+      auth.grade = null;
+      auth.plusTwoStream = null;
+      state.grade = null;
+      setPlusStream(null);
+      state.step = STEPS.indexOf('student');
+      render();
+      window.scrollTo({ top: 0, behavior: 'instant' });
+      return;
+    }
+    auth.error = error.code === 'invalid_request' ? 'studentCheckFields' : studentErrorKey(error);
+    render();
+  }
+}
+
 function renderGrade() {
+  const auth = state.auth;
+  const registering = auth.mode === 'register';
+  const busy = registering && auth.busy;
+  const submittingLabel = busy ? t('studentCreating') : t('continue');
   if (state.grade === 'after-12') {
     return `<div class="ss-step ss-step--narrow plus-stage">
-      ${streamPicker(state.plusTwoStream)}
-    </div>${navBar({disabled:!plusStream()})}`;
+      ${streamPicker(state.plusTwoStream, busy)}
+      ${registering && auth.error ? `<p class="ss-form-error" role="alert">${t(auth.error)}</p>` : ''}
+    </div>${navBar({disabled:!plusStream() || busy, label: submittingLabel, back: registering && !busy})}`;
   }
   const rows = GRADE_OPTIONS.map((g, n) => {
     const sel = state.grade === g.id;
-    return `<button type="button" class="ss-row ss-grade-card${sel ? ' selected' : ''}" data-grade="${g.id}" role="radio" aria-checked="${sel}">
+    return `<button type="button" class="ss-row ss-grade-card${sel ? ' selected' : ''}" data-grade="${g.id}" role="radio" aria-checked="${sel}" ${busy ? 'disabled' : ''}>
       <img class="grade-photo" src="images/streamsphere/questions/${['learning-style','future-vision','people'][n]}.webp" alt="">
       <kbd class="ss-key" aria-hidden="true">${n + 1}</kbd>
       <span class="ss-row-text"><strong>${g.label}</strong><span>${g.desc}</span></span>
@@ -1068,8 +1159,9 @@ function renderGrade() {
     <div class="ss-step ss-step--narrow ss-step--grade">
       ${stepHeader(t('step', STEPS.indexOf('grade') + 1), t('gradeTitle'), t('gradeDesc'))}
       <div class="ss-list ss-grade-list" role="radiogroup" aria-label="${t('gradeAria')}">${rows}</div>
+      ${registering && auth.error ? `<p class="ss-form-error" role="alert">${t(auth.error)}</p>` : ''}
     </div>
-    ${navBar({ disabled: !state.grade, back: false })}`;
+    ${navBar({ disabled: !state.grade || busy, label: submittingLabel, back: registering && !busy })}`;
 }
 
 function renderInterests() {
@@ -1237,7 +1329,7 @@ function turnQuestion(delta) {
   haptic();
   if (index + delta === questions.length) {
     state.recommendations = null;
-    showAnalyzing(() => goTo(STEPS.indexOf('results')));
+    goTo(STEPS.indexOf('profile'));
     return;
   }
   state.personalityIndex += delta;
@@ -1278,7 +1370,126 @@ function renderPersonality() {
       </article>
       <p class="swipe-tip">${icon('back',16)} ${hint}</p>
     </div>
-    ${navBar({ action:'personality-next', disabled:!answered, label:index === total-1 ? t('seeResults') : t('next') })}`;
+    ${navBar({ action:'personality-next', disabled:!answered, label:index === total-1 ? t('profileNext') : t('next') })}`;
+}
+
+function renderProfile() {
+  const profile = state.profile || emptyStudentProfile();
+  const errors = state.profileErrors || {};
+  const busy = state.profileSaving;
+  const allowedStudy = PROFILE_STUDY_OPTIONS[state.grade] || [];
+  const choice = (field, option) => {
+    const selected = profile[field] === option.id;
+    return `<button type="button" class="ss-auth-grade-btn${selected ? ' selected' : ''}" data-profile-choice="${field}" data-value="${escapeHtml(option.id)}" aria-pressed="${selected}" ${busy ? 'disabled' : ''}>
+      <span>${escapeHtml(option.label)}</span>${selected ? check() : ''}
+    </button>`;
+  };
+  const studyOptions = allowedStudy.map((option) => choice('currentlyStudying', option)).join('');
+  const streamOptions = PROFILE_STREAM_OPTIONS.map((option) => choice('stream', option)).join('');
+  const fieldError = (field, key) => {
+    if (!errors[field]) return '';
+    const id = field === 'futureInterestedCourse' ? 'profile-course-error' : `profile-${field}-error`;
+    return `<span class="ss-field-error" id="${id}">${t(key)}</span>`;
+  };
+  const canGoBack = state.student?.status !== 'Completed';
+  return `
+    <div class="ss-step ss-step--narrow ss-student-step">
+      ${canGoBack ? `<button class="profile-back" type="button" data-action="back" ${busy ? 'disabled' : ''}>${icon('back', 16)}${t('back')}</button>` : ''}
+      <img class="campus-photo" src="images/streamsphere/paths/campus.webp" alt="">
+      ${stepHeader(t('step', STEPS.indexOf('profile') + 1), t('profileTitle'), t('profileIntro'))}
+      <form class="ss-student-form" id="profile-form" novalidate>
+        <div class="ss-field">
+          <label for="profile-name">${t('profileName')}</label>
+          <input id="profile-name" name="name" type="text" maxlength="80" autocomplete="name" value="${escapeHtml(profile.name)}" placeholder="${t('profileNamePlaceholder')}" aria-invalid="${errors.name ? 'true' : 'false'}"${errors.name ? ' aria-describedby="profile-name-error"' : ''} ${busy ? 'disabled' : ''} required />
+          ${fieldError('name', 'profileNameError')}
+        </div>
+        <fieldset class="ss-auth-grade">
+          <legend>${t('profileStudying')}</legend>
+          <div class="ss-auth-grade-grid">${studyOptions}</div>
+          ${fieldError('currentlyStudying', 'profileStudyingError')}
+        </fieldset>
+        <fieldset class="ss-auth-grade">
+          <legend>${t('profileStream')}</legend>
+          <div class="ss-auth-grade-grid">${streamOptions}</div>
+          ${fieldError('stream', 'profileStreamError')}
+        </fieldset>
+        <div class="ss-field">
+          <label for="profile-course">${t('profileCourse')}</label>
+          <input id="profile-course" name="futureInterestedCourse" type="text" maxlength="120" autocomplete="off" value="${escapeHtml(profile.futureInterestedCourse)}" placeholder="${t('profileCoursePlaceholder')}" aria-invalid="${errors.futureInterestedCourse ? 'true' : 'false'}"${errors.futureInterestedCourse ? ' aria-describedby="profile-course-error"' : ''} ${busy ? 'disabled' : ''} required />
+          ${fieldError('futureInterestedCourse', 'profileCourseError')}
+        </div>
+        ${state.profileError ? `<p class="ss-form-error" role="alert">${t(state.profileError)}</p>` : ''}
+        <button type="submit" class="ss-btn ss-btn-primary ss-btn-lg ss-student-submit" ${busy ? 'disabled' : ''}>${busy ? t('profileSaving') : t('seeResults')}${busy ? '' : icon('arrow', 18)}</button>
+        <p class="ss-form-data-note">${t('profileNote')}</p>
+      </form>
+    </div>`;
+}
+
+async function submitStudentProfile() {
+  if (state.profileSaving) return;
+  const issues = localProfileIssues(state.profile, state.grade);
+  if (issues.length) {
+    state.profileErrors = Object.fromEntries(issues.map((field) => [field, true]));
+    state.profileError = '';
+    render();
+    const first = issues[0];
+    const target = first === 'name' ? '#profile-name'
+      : first === 'futureInterestedCourse' ? '#profile-course'
+      : `[data-profile-choice="${first}"]`;
+    $(target)?.focus({ preventScroll: true });
+    return;
+  }
+  const student = state.student;
+  if (!student) return;
+  const profile = {
+    name: cleanProfileText(state.profile.name),
+    currentlyStudying: state.profile.currentlyStudying,
+    stream: state.profile.stream,
+    futureInterestedCourse: cleanProfileText(state.profile.futureInterestedCourse),
+  };
+  state.profile = profile;
+  state.profileErrors = {};
+  state.profileError = '';
+  state.profileSaving = true;
+  render();
+  clearTimeout(progressTimer);
+  progressTimer = null;
+  progressDirty = false;
+  if (progressSaving) {
+    try { await progressSaving; } catch (e) { /* the profile save below is authoritative */ }
+  }
+  if (state.student?.studentId !== student.studentId) return;
+  const wasCompleted = student.status === 'Completed';
+  try {
+    const data = await apiPost(`/${encodeURIComponent(student.studentId)}/progress`, {
+      accessToken: student.accessToken,
+      answers: snapshotAnswers(),
+      language: LANG,
+      profile,
+    });
+    if (state.student?.studentId !== student.studentId) return;
+    state.profileSaving = false;
+    state.student = {
+      ...student,
+      ...profile,
+      profileComplete: data.profileComplete !== false,
+      resultUrl: data.resultUrl || student.resultUrl || '',
+    };
+    state.resultUrl = state.student.resultUrl || '';
+    if (wasCompleted) {
+      state.recommendations = null;
+      state.resultToken = '';
+      state.resultSaveStatus = state.resultUrl ? 'saved' : 'idle';
+      goTo(STEPS.indexOf('results'));
+      return;
+    }
+    showAnalyzing(() => goTo(STEPS.indexOf('results')));
+  } catch (error) {
+    if (state.student?.studentId !== student.studentId) return;
+    state.profileSaving = false;
+    state.profileError = error?.message === 'invalid_request' ? 'profileCheckFields' : 'profileSaveError';
+    render();
+  }
 }
 
 function resultDeck({primary,sorted,shares,catalog = STREAMS},shared) {
@@ -1657,6 +1868,10 @@ function bindEvents() {
         state.sharedUnavailable = false;
         clearSharedLink();
       }
+      if (STEPS[state.step] === 'grade' && state.auth.mode === 'register') {
+        registerPendingStudent();
+        return;
+      }
       if (STEPS[state.step] === 'grade' && state.grade === 'after-12' && !plusStream()) return;
       if (STEPS[state.step] === 'skills') state.personalityIndex = 0;
       if (['grade', 'interests', 'skills'].includes(STEPS[state.step])) state.recommendations = null;
@@ -1666,7 +1881,23 @@ function bindEvents() {
 
   $$('#app [data-action="back"]').forEach((btn) => {
     btn.addEventListener('click', () => {
-
+      if (STEPS[state.step] === 'grade' && state.auth.mode === 'register') {
+        if (state.grade === 'after-12') {
+          state.grade = null;
+          setPlusStream(null);
+          state.auth.error = '';
+          render();
+          window.scrollTo({top:0,behavior:'instant'});
+          return;
+        }
+        state.auth.mode = 'verify';
+        state.auth.error = '';
+        state.auth.fieldErrors = {};
+        state.grade = null;
+        setPlusStream(null);
+        goTo(STEPS.indexOf('student'));
+        return;
+      }
       if (STEPS[state.step] === 'grade' && state.grade === 'after-12') {
         state.grade = null;
         setPlusStream(null);
@@ -1737,22 +1968,64 @@ function bindEvents() {
     maybeLoadRoster();
   }
 
+  const profileForm = $('#profile-form');
+  if (profileForm) {
+    const clearProfileError = (field, input) => {
+      if (state.profileErrors?.[field]) {
+        delete state.profileErrors[field];
+        if (input) {
+          input.setAttribute('aria-invalid', 'false');
+          input.removeAttribute('aria-describedby');
+        }
+        const errorId = field === 'futureInterestedCourse' ? 'profile-course-error' : `profile-${field}-error`;
+        const errorEl = $(`#${errorId}`);
+        if (errorEl) errorEl.remove();
+      }
+      if (state.profileError) {
+        state.profileError = '';
+        profileForm.querySelector('.ss-form-error')?.remove();
+      }
+    };
+    const nameInput = $('#profile-name');
+    nameInput?.addEventListener('input', (e) => {
+      state.profile.name = e.target.value;
+      clearProfileError('name', nameInput);
+    });
+    const courseInput = $('#profile-course');
+    courseInput?.addEventListener('input', (e) => {
+      state.profile.futureInterestedCourse = e.target.value;
+      clearProfileError('futureInterestedCourse', courseInput);
+    });
+    $$('#app [data-profile-choice]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const field = btn.dataset.profileChoice;
+        state.profile[field] = btn.dataset.value;
+        clearProfileError(field);
+        haptic();
+        render();
+        $(`[data-profile-choice="${field}"][data-value="${btn.dataset.value}"]`)?.focus({ preventScroll: true });
+      });
+    });
+    profileForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      submitStudentProfile();
+    });
+  }
+
   $$('#app [data-plus-stream]').forEach(btn => btn.addEventListener('click', () => {
     const id = btn.dataset.plusStream;
-    if (studentForm) state.auth.plusTwoStream = id;
-    else {
-      setPlusStream(id);
-      queueProgressSync();
-    }
+    state.auth.error = '';
+    setPlusStream(id);
+    if (state.student && !state.shared) queueProgressSync();
     haptic();
     render();
     if (tabbing) $(`[data-plus-stream="${id}"]`)?.focus({preventScroll:true});
-    if (studentForm) $('.ss-student-submit')?.scrollIntoView({block:'nearest',behavior:prefersReducedMotion() ? 'instant' : 'smooth'});
   }));
 
   $$('#app [data-grade]').forEach((btn) => {
     btn.addEventListener('click', () => {
       haptic();
+      state.auth.error = '';
       state.grade = btn.dataset.grade;
       if (state.grade !== 'after-12') setPlusStream(null);
       render();
