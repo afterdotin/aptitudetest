@@ -600,7 +600,7 @@ function setMetaContent(selector, value) {
 function applyDocumentMetadata() {
   const base = siteBaseUrl();
   const pageUrl = base.href;
-  const imageUrl = new URL('images/streamsphere/fitmystream-og.png', base).href;
+  const imageUrl = new URL('images/streamsphere/fitmystream-og.jpg', base).href;
   document.querySelector('link[rel="canonical"]')?.setAttribute('href', pageUrl);
   document.querySelectorAll('link[rel="alternate"][hreflang]').forEach((link) => {
     const lang = (link.getAttribute('hreflang') || '').split('-')[0];
